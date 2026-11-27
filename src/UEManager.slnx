@@ -1,8 +1,6 @@
 <Solution>
   <Project Path="UEManager.Core/UEManager.Core.csproj" />
   <Project Path="UEManager.Cli/UEManager.Cli.csproj" />
-  <Project Path="UEManager.UI/UEManager.UI.csproj" />
   <Project Path="UEManager.Core.Tests/UEManager.Core.Tests.csproj" />
   <Project Path="UEManager.Cli.Tests/UEManager.Cli.Tests.csproj" />
-  <Project Path="UEManager.UI.Tests/UEManager.UI.Tests.csproj" />
 </Solution>
