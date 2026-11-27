@@ -33,3 +33,14 @@ These terms apply to this program and to every work based on it.
 The program includes SharpCompress, CommunityToolkit.Mvvm and AvalonEdit under
 the MIT license. Their license texts are in src/UEManager.UI/Licenses and on the app's
 About page.
+
+## Modified version: Linux PBZ Mod Manager
+
+This copy is a modified version of UE MM, named Linux PBZ Mod Manager. It is not the original and not an official
+release. Changes, starting 2026-11-27: Linux support in UEManager.Core (Steam library discovery for native, Flatpak and
+Snap Steam; detection of the running game under Wine/Proton; game launch through Steam; editing of Steam's launch
+options for Proton's DLL override; Steam shortcuts ("Add a Non-Steam Game") found, started and given the DLL override;
+launching with a chosen Proton and Wine prefix; installing runtimes into a prefix with winetricks; save folders in the
+Proton prefix); an Avalonia interface for Phantom Blade Zero
+(src/PbzModManager) that ports UE MM's look, in place of the WPF interface, which was removed; tests made to run on
+Linux.

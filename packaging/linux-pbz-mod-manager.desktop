@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Linux PBZ Mod Manager
+Comment=Install and manage Phantom Blade Zero mods on Linux (Steam + Proton)
+Exec=linux-pbz-mod-manager
+Icon=linux-pbz-mod-manager
+Terminal=false
+Categories=Game;Utility;
+Keywords=Phantom Blade Zero;PBZ;mods;UE4SS;Proton;
