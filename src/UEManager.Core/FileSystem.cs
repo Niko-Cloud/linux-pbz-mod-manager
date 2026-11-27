@@ -28,10 +28,15 @@ internal static class FileSystem
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
+    /// <summary>Characters Windows refuses in a file name. Used on Linux too: the game runs in Wine, and its folder is
+    /// often on an NTFS drive.</summary>
+    private static readonly char[] WindowsInvalidNameChars =
+        [.. "\"<>|:*?\\/", .. Enumerable.Range(0, 32).Select(c => (char)c)];
+
     /// <summary>A name usable as a file or folder name: characters Windows refuses are dropped.</summary>
     public static string SafeName(string name, string fallback)
     {
-        var invalid = Path.GetInvalidFileNameChars();
+        var invalid = WindowsInvalidNameChars;
         var safe = new string(name.Where(c => !invalid.Contains(c)).ToArray()).Trim().TrimEnd('.');
         return safe.Length > 0 ? safe : fallback;
     }

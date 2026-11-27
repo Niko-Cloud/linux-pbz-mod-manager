@@ -2303,11 +2303,21 @@ public sealed class ModManager
         if (edited.Count == 0)
             return null;
         var folder = Path.Combine(paths.BackupDir(Game.Profile.Id), $"{DateTime.Now:yyyyMMdd-HHmmss} {FileSystem.SafeName(mod.Name, mod.Id)}");
-        foreach (var file in edited)
+        try
         {
-            var target = Path.Combine(folder, Local(file.FileName));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(LibraryPath(mod, file), target, overwrite: true);
+            foreach (var file in edited)
+            {
+                var target = Path.Combine(folder, Local(file.FileName));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(LibraryPath(mod, file), target, overwrite: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A raw IO error here could only be shown as "Something went wrong"; the backup comes before any change.
+            Log.Error($"The changed settings of \"{mod.Name}\" could not be backed up to '{folder}'.", ex);
+            FileSystem.TryDeleteDirectory(folder);
+            throw new ModException($"The settings you changed in \"{mod.Name}\" could not be backed up, so nothing was changed. ({ex.Message})");
         }
         Log.Info($"Backed up the changed settings of \"{mod.Name}\" to '{folder}'.");
         return folder;

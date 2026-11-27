@@ -27,6 +27,63 @@ internal sealed class VdfNode
 
     public string? Text(string key) => Child(key)?.Value;
 
+    /// <summary>A new empty block, to build a file with.</summary>
+    public static VdfNode NewBlock() => new(null);
+
+    /// <summary>Sets the string value of the first child with this key, or adds one.</summary>
+    public void SetText(string key, string value)
+    {
+        var index = children.FindIndex(c => c.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0)
+            children[index] = new KeyValuePair<string, VdfNode>(children[index].Key, new VdfNode(value));
+        else
+            children.Add(new KeyValuePair<string, VdfNode>(key, new VdfNode(value)));
+    }
+
+    /// <summary>The first block with this key, added when there is none.</summary>
+    /// <exception cref="FormatException">The key holds a string, not a block.</exception>
+    public VdfNode Block(string key)
+    {
+        var existing = Child(key);
+        if (existing is not null)
+            return existing.Value is null ? existing : throw new FormatException($"\"{key}\" is a value, not a block.");
+        var block = new VdfNode(null);
+        children.Add(new KeyValuePair<string, VdfNode>(key, block));
+        return block;
+    }
+
+    /// <summary>The node as text, the way Steam writes its files: tabs, quoted keys and values.</summary>
+    public string Write()
+    {
+        var builder = new StringBuilder();
+        WriteChildren(builder, this, 0);
+        return builder.ToString();
+    }
+
+    private static void WriteChildren(StringBuilder builder, VdfNode node, int depth)
+    {
+        foreach (var (key, child) in node.children)
+        {
+            builder.Append('\t', depth).Append('"').Append(Escape(key)).Append('"');
+            if (child.Value is not null)
+            {
+                builder.Append("\t\t\"").Append(Escape(child.Value)).Append("\"\n");
+                continue;
+            }
+            builder.Append('\n').Append('\t', depth).Append("{\n");
+            WriteChildren(builder, child, depth + 1);
+            builder.Append('\t', depth).Append("}\n");
+        }
+    }
+
+    private static string Escape(string text) =>
+        text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\t", "\\t");
+
+    /// <summary>Whether two nodes hold the same keys and values in the same order.</summary>
+    public bool SameAs(VdfNode other) =>
+        Value == other.Value && children.Count == other.children.Count
+        && children.Zip(other.children).All(pair => pair.First.Key == pair.Second.Key && pair.First.Value.SameAs(pair.Second.Value));
+
     /// <exception cref="FormatException">The text is not well-formed KeyValues.</exception>
     public static VdfNode Parse(string text)
     {

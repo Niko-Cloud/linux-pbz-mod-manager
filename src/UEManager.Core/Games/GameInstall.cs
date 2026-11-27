@@ -90,12 +90,30 @@ public sealed record GameInstall(
     /// </summary>
     public void Launch(string? arguments)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            LaunchThroughSteam();
+            return;
+        }
         var (target, startArguments, folder) = LaunchCommand(arguments);
         Process.Start(new ProcessStartInfo(target, startArguments ?? "")
         {
             UseShellExecute = true,
             WorkingDirectory = folder,
         });
+    }
+
+    /// <summary>
+    /// On Linux the game is a Windows program run by Proton, so it is started by Steam, never as an exe: Steam picks the
+    /// Proton version and applies the launch options (see <see cref="Stores.SteamLaunchOptions"/>), where the start
+    /// arguments go too. An install Steam does not know is left to the launcher it came from.
+    /// </summary>
+    private void LaunchThroughSteam()
+    {
+        if (Store != GameStore.Steam || LaunchUri is not { } uri || !uri.StartsWith("steam:", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("This install is not in a Steam library, so the manager cannot start it. "
+                + "Start it from the launcher you installed it with.");
+        Process.Start(new ProcessStartInfo("xdg-open", uri) { UseShellExecute = false });
     }
 
     /// <summary>What <see cref="Launch"/> starts with the profile's recommended arguments.</summary>

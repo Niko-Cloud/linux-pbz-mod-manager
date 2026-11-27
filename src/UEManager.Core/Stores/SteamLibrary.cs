@@ -102,7 +102,126 @@ public static class SteamLibrary
                 yield return Path.GetFullPath(userPath);
             if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) is string machinePath)
                 yield return machinePath;
+            yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam");
+            yield break;
         }
-        yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam");
+        foreach (var root in LinuxSteamRoots())
+            yield return root;
     }
+
+    /// <summary>
+    /// Where Steam lives on Linux: the native package (~/.steam/steam is a link to it, usually ~/.local/share/Steam),
+    /// the Flatpak and the Snap. Each one that exists is returned once, links resolved.
+    /// </summary>
+    public static IReadOnlyList<string> LinuxSteamRoots(string? home = null)
+    {
+        home ??= Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } xdg ? xdg : Path.Combine(home, ".local", "share");
+        string[] candidates =
+        [
+            Path.Combine(home, ".steam", "steam"),
+            Path.Combine(home, ".steam", "root"),
+            Path.Combine(dataHome, "Steam"),
+            Path.Combine(home, ".local", "share", "Steam"),
+            Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"),
+            Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".steam", "steam"),
+            Path.Combine(home, "snap", "steam", "common", ".local", "share", "Steam"),
+        ];
+        var roots = new List<string>();
+        foreach (var candidate in candidates)
+        {
+            if (!Directory.Exists(candidate))
+                continue;
+            string resolved;
+            try
+            {
+                resolved = new DirectoryInfo(candidate).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? Path.GetFullPath(candidate);
+            }
+            catch (IOException)
+            {
+                resolved = Path.GetFullPath(candidate);
+            }
+            resolved = Path.TrimEndingDirectorySeparator(resolved);
+            if (!roots.Contains(resolved, StringComparer.Ordinal))
+                roots.Add(resolved);
+        }
+        return roots;
+    }
+
+    /// <summary>The Steam folder that lists this game folder as one of its libraries, or holds it; null when none does.</summary>
+    public static string? SteamRootOf(string gamePath, IEnumerable<string>? steamRoots = null)
+    {
+        var full = Path.GetFullPath(gamePath);
+        foreach (var root in (steamRoots ?? DefaultSteamRoots()).Where(Directory.Exists))
+        {
+            var libraries = new List<string> { root };
+            var vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+            try
+            {
+                if (File.Exists(vdf))
+                    libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)));
+            }
+            catch (Exception ex) when (ex is IOException or FormatException)
+            {
+            }
+            if (libraries.Any(library => full.StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(library)) + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
+                return root;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The Windows user folder Proton gives a game on Linux:
+    /// &lt;library&gt;/steamapps/compatdata/&lt;app id&gt;/pfx/drive_c/users/steamuser, where the game's %LOCALAPPDATA% and
+    /// %APPDATA% are. The game's own library is tried first; null when no library has a prefix for the app (the game
+    /// has not run yet).
+    /// </summary>
+    public static string? ProtonUserFolder(string appId, string? gamePath = null, IEnumerable<string>? steamRoots = null)
+    {
+        var libraries = new List<string>();
+        for (var dir = gamePath is null ? null : new DirectoryInfo(gamePath); dir is not null; dir = dir.Parent)
+        {
+            if (dir.Name.Equals("steamapps", StringComparison.OrdinalIgnoreCase) && dir.Parent is not null)
+            {
+                libraries.Add(dir.Parent.FullName);
+                break;
+            }
+        }
+        foreach (var root in (steamRoots ?? DefaultSteamRoots()).Where(Directory.Exists))
+        {
+            libraries.Add(root);
+            var vdf = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+            try
+            {
+                if (File.Exists(vdf))
+                    libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)));
+            }
+            catch (Exception ex) when (ex is IOException or FormatException)
+            {
+            }
+        }
+        return libraries
+            .Select(library => Path.Combine(library, "steamapps", "compatdata", appId, "pfx", "drive_c", "users", "steamuser"))
+            .FirstOrDefault(Directory.Exists);
+    }
+
+    /// <summary>A Steam folder and the other libraries its libraryfolders.vdf lists.</summary>
+    public static IReadOnlyList<string> LibrariesOf(string steamRoot)
+    {
+        var libraries = new List<string> { steamRoot };
+        var vdf = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
+        try
+        {
+            if (File.Exists(vdf))
+                libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)));
+        }
+        catch (Exception ex) when (ex is IOException or FormatException)
+        {
+            Log.Warn($"Steam library list '{vdf}' could not be read: {ex.Message}");
+        }
+        return libraries.Where(Directory.Exists).Distinct().ToList();
+    }
+
+    /// <summary>All Steam folders this machine has, in the order they are searched.</summary>
+    public static IReadOnlyList<string> SteamRoots() => DefaultSteamRoots().Where(Directory.Exists).ToList();
 }

@@ -17,6 +17,18 @@ public sealed class AppPaths
     /// </summary>
     public static AppPaths NextToApp() => new(Path.Combine(AppContext.BaseDirectory, "Data"));
 
+    /// <summary>
+    /// The data folder in the user's home, for Linux, where the app's own folder is often read-only (an AppImage, a
+    /// system package): $XDG_DATA_HOME/&lt;name&gt;, usually ~/.local/share/&lt;name&gt;.
+    /// </summary>
+    public static AppPaths ForUser(string name)
+    {
+        var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } xdg
+            ? xdg
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+        return new(Path.Combine(dataHome, name));
+    }
+
     public string Root { get; }
 
     /// <summary>Creates the data folder and proves that files can be written there.</summary>

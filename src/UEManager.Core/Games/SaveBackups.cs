@@ -50,13 +50,22 @@ public static class SaveBackups
     /// expanded, and a * in it matched (see <see cref="Match"/>). Null when save backups are not available for the
     /// game, or when the profile's folder is inside the install folder and the game was not found.
     /// </summary>
-    public static string? Folder(GameProfile profile, GameInstall? game, string? chosen)
+    /// <param name="windowsUserFolder">
+    /// On Linux: the Windows user folder of the game's Proton prefix, where %LOCALAPPDATA% and %APPDATA% point; null
+    /// finds it through Steam (see <see cref="Stores.SteamLibrary.ProtonUserFolder"/>). Not used on Windows.
+    /// </param>
+    public static string? Folder(GameProfile profile, GameInstall? game, string? chosen, string? windowsUserFolder = null)
     {
         if (!IsAvailable(profile))
             return null;
         if (!string.IsNullOrWhiteSpace(chosen))
             return chosen;
-        var folder = Environment.ExpandEnvironmentVariables(profile.SaveFolder!);
+        var folder = OperatingSystem.IsWindows()
+            ? Environment.ExpandEnvironmentVariables(profile.SaveFolder!)
+            : ExpandInProtonPrefix(profile.SaveFolder!, () => windowsUserFolder
+                ?? (profile.SteamAppId is { Length: > 0 } appId ? Stores.SteamLibrary.ProtonUserFolder(appId, game?.RootPath) : null));
+        if (folder is null)
+            return null;
         string path;
         if (Path.IsPathFullyQualified(folder))
             path = Path.GetFullPath(folder);
@@ -65,6 +74,32 @@ public static class SaveBackups
         else
             path = GameProfile.ResolvePath(game.RootPath, folder, game.ProjectFolder);
         return path.Contains('*') ? Match(path) : path;
+    }
+
+    /// <summary>The Windows folders a save path may start with, and where they are below the Windows user folder.</summary>
+    private static readonly (string Variable, string[] Below)[] WindowsFolders =
+    [
+        ("%LOCALAPPDATA%", ["AppData", "Local"]),
+        ("%APPDATA%", ["AppData", "Roaming"]),
+        ("%USERPROFILE%", []),
+    ];
+
+    /// <summary>
+    /// A save path for Linux: %LOCALAPPDATA%, %APPDATA% and %USERPROFILE% become folders of the game's Proton prefix,
+    /// and the path takes '/'. Null when the path needs the prefix and it is not known.
+    /// </summary>
+    internal static string? ExpandInProtonPrefix(string folder, Func<string?> windowsUserFolder)
+    {
+        foreach (var (variable, below) in WindowsFolders)
+        {
+            if (!folder.StartsWith(variable, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (windowsUserFolder() is not { } user)
+                return null;
+            var rest = folder[variable.Length..].Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+            return Path.Combine([user, .. below, .. rest]);
+        }
+        return folder.Contains('%') ? null : folder.Replace('\\', '/');
     }
 
     /// <summary>
