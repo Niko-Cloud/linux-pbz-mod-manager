@@ -71,6 +71,9 @@ dotnet run --project src/PbzModManager
 ./build.sh install
 ```
 
+`./build.sh appimage` also packs `dist/Linux_PBZ_Mod_Manager-<version>-x86_64.AppImage` (needs
+[appimagetool](https://github.com/AppImage/appimagetool); `APPIMAGETOOL=/path/to/it` if it is not on your PATH).
+
 The app keeps its data (mod library, backups, logs, settings) in `~/.local/share/linux-pbz-mod-manager`.
 `--data-dir <folder>` uses another folder.
 
@@ -94,6 +97,18 @@ cd src && DOTNET_ROLL_FORWARD=Major dotnet test
 All tests pass on Linux (848 Core, 42 CLI), none skipped. Tests of features only the Windows app has (its .exe self-update, starting the .exe with arguments, the Epic Games Launcher, Windows file-sharing holds) were removed. UE MM's tests were written with Windows paths and Windows
 file locking; on Linux `TestPaths.Native` turns `C:\x\y` into `/x/y`, and `FileHold` makes a held file's folder
 read-only, which is how a change is refused on Linux.
+
+## Releases
+
+GitHub Actions runs the tests on every push and pull request (`.github/workflows/ci.yml`). Pushing a version tag
+builds and publishes a release with the AppImage, a `.tar.gz` and `SHA256SUMS` (`.github/workflows/release.yml`):
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+A tag with a suffix, such as `v0.2.0-beta.1`, is published as a pre-release.
 
 ## License
 

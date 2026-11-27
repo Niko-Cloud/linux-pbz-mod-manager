@@ -1,0 +1,61 @@
+# Pushing a version tag (v1.2.3, or v1.2.3-beta.1 for a pre-release) runs the tests, builds the Linux release
+# and the AppImage, and publishes them as a GitHub Release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: 46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Test
+        run: dotnet test src/UEManager.slnx -c Release
+
+      - name: Version from the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "The tag $GITHUB_REF_NAME is not a version such as v1.2.3." >&2; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Get appimagetool
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  $RUNNER_TEMP/appimagetool" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/appimagetool"
+
+      - name: Build
+        env:
+          # The runner has no FUSE, so appimagetool runs from its extracted files.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          APPIMAGETOOL="$RUNNER_TEMP/appimagetool" ./build.sh appimage
+          tar -C dist -czf "dist/linux-pbz-mod-manager-$VERSION-linux-x64.tar.gz" linux-pbz-mod-manager-linux-x64
+          (cd dist && sha256sum *.AppImage *.tar.gz > SHA256SUMS)
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          [[ "$VERSION" == *-* ]] && prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" --title "Linux PBZ Mod Manager $VERSION" --generate-notes "${prerelease[@]}" \
+            dist/*.AppImage dist/*.tar.gz dist/SHA256SUMS
