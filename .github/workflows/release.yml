@@ -38,6 +38,9 @@ jobs:
 
       - name: Get appimagetool
         run: |
+          # appimagetool checks the menu entry with desktop-file-validate, which the runner does not have.
+          sudo apt-get update -q
+          sudo apt-get install -y -q desktop-file-utils
           curl -fsSL -o "$RUNNER_TEMP/appimagetool" "$APPIMAGETOOL_URL"
           echo "$APPIMAGETOOL_SHA256  $RUNNER_TEMP/appimagetool" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/appimagetool"
