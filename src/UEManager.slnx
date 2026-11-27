@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="UEManager.Core/UEManager.Core.csproj" />
   <Project Path="UEManager.Cli/UEManager.Cli.csproj" />
+  <Project Path="PbzModManager/PbzModManager.csproj" />
   <Project Path="UEManager.Core.Tests/UEManager.Core.Tests.csproj" />
   <Project Path="UEManager.Cli.Tests/UEManager.Cli.Tests.csproj" />
 </Solution>

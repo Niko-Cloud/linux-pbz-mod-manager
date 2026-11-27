@@ -1,0 +1,299 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PbzModManager.App"
+             RequestedThemeVariant="Dark">
+  <!-- The look of UE MM (src/UEManager.UI/Theme/Palette.xaml and Controls.xaml upstream), ported to Avalonia:
+       ink, rice paper and cinnabar. Sharp corners, thin lines, one red accent. -->
+  <Application.Resources>
+    <Color x:Key="Color.Ink">#0B0A0A</Color>
+    <Color x:Key="Color.Accent">#C8102E</Color>
+
+    <SolidColorBrush x:Key="Brush.Ink" Color="#0B0A0A"/>
+    <SolidColorBrush x:Key="Brush.Sidebar" Color="#E0090808"/>
+    <SolidColorBrush x:Key="Brush.Panel" Color="#E6121418"/>
+    <SolidColorBrush x:Key="Brush.PanelSolid" Color="#14161A"/>
+    <SolidColorBrush x:Key="Brush.PanelRaised" Color="#1D2026"/>
+    <SolidColorBrush x:Key="Brush.Hover" Color="#14ECE6DA"/>
+    <SolidColorBrush x:Key="Brush.Field" Color="#0C0E11"/>
+    <SolidColorBrush x:Key="Brush.ButtonFill" Color="#D90C0E11"/>
+    <SolidColorBrush x:Key="Brush.Line" Color="#272B32"/>
+    <SolidColorBrush x:Key="Brush.LineStrong" Color="#3F444D"/>
+    <SolidColorBrush x:Key="Brush.Overlay" Color="#D9070606"/>
+    <SolidColorBrush x:Key="Brush.Busy" Color="#B0070606"/>
+
+    <SolidColorBrush x:Key="Brush.Text" Color="#ECE6DA"/>
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="#A59C90"/>
+    <SolidColorBrush x:Key="Brush.TextDim" Color="#6F675E"/>
+    <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFF7EE"/>
+
+    <SolidColorBrush x:Key="Brush.Accent" Color="#C8102E"/>
+    <SolidColorBrush x:Key="Brush.AccentBright" Color="#E22B47"/>
+    <SolidColorBrush x:Key="Brush.AccentDeep" Color="#5C0E1A"/>
+    <SolidColorBrush x:Key="Brush.AccentWash" Color="#22C8102E"/>
+
+    <SolidColorBrush x:Key="Brush.Success" Color="#86B793"/>
+    <SolidColorBrush x:Key="Brush.SuccessWash" Color="#1C86B793"/>
+    <SolidColorBrush x:Key="Brush.Warning" Color="#D9A84E"/>
+    <SolidColorBrush x:Key="Brush.WarningWash" Color="#1CD9A84E"/>
+    <SolidColorBrush x:Key="Brush.Danger" Color="#E5485F"/>
+    <SolidColorBrush x:Key="Brush.DangerWash" Color="#1CE5485F"/>
+
+    <!-- The red rule under a page title: the accent fading out to the right. -->
+    <LinearGradientBrush x:Key="Brush.Stroke" StartPoint="0%,0%" EndPoint="100%,0%">
+      <GradientStop Offset="0" Color="#C8102E"/>
+      <GradientStop Offset="1" Color="#00C8102E"/>
+    </LinearGradientBrush>
+
+    <!-- Palatino and Bahnschrift are Windows fonts; the nearest ones on Linux come after them. -->
+    <FontFamily x:Key="Font.Heading">Palatino Linotype, TeX Gyre Pagella, P052, URW Palladio L, Georgia, Noto Serif, DejaVu Serif, serif</FontFamily>
+    <FontFamily x:Key="Font.Label">Bahnschrift, Inter, Noto Sans, DejaVu Sans, sans-serif</FontFamily>
+    <FontFamily x:Key="Font.Mono">Cascadia Mono, JetBrains Mono, Fira Mono, DejaVu Sans Mono, monospace</FontFamily>
+
+    <!-- Fluent's own resources, set to the palette. -->
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#E6121418"/>
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#1D2026"/>
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#1D2026"/>
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#272B32"/>
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="#14161A"/>
+    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#272B32"/>
+    <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">2</CornerRadius>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#C8102E" RegionColor="#0B0A0A" AltHigh="#0B0A0A"
+                               ChromeMediumLow="#14161A" ChromeMedium="#1D2026" ChromeLow="#14161A"
+                               BaseHigh="#ECE6DA" BaseMediumHigh="#CFC8BC" BaseMedium="#A59C90" BaseLow="#3F444D" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{StaticResource Brush.Ink}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
+
+    <!-- ===== Text ===== -->
+    <Style Selector="TextBlock.overline">
+      <Setter Property="FontFamily" Value="{StaticResource Font.Label}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="LetterSpacing" Value="1.6"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontFamily" Value="{StaticResource Font.Label}"/>
+      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="LetterSpacing" Value="1.4"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.TextDim}"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style Selector="TextBlock.display">
+      <Setter Property="FontFamily" Value="{StaticResource Font.Heading}"/>
+      <Setter Property="FontSize" Value="34"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontFamily" Value="{StaticResource Font.Heading}"/>
+      <Setter Property="FontSize" Value="19"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontFamily" Value="{StaticResource Font.Heading}"/>
+      <Setter Property="FontSize" Value="25"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style Selector="TextBlock.body">
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="LineHeight" Value="21"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style Selector="TextBlock.path, SelectableTextBlock.path">
+      <Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+    </Style>
+
+    <!-- ===== Surfaces ===== -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource Brush.Panel}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="22,20"/>
+    </Style>
+    <Style Selector="Border.dialog">
+      <Setter Property="Background" Value="{StaticResource Brush.PanelSolid}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.LineStrong}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="28,24"/>
+      <Setter Property="BoxShadow" Value="0 0 40 0 #B3000000"/>
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{StaticResource Brush.PanelRaised}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="8,3"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.badge.good">
+      <Setter Property="Background" Value="{StaticResource Brush.SuccessWash}"/>
+      <Setter Property="BorderBrush" Value="#5586B793"/>
+    </Style>
+    <Style Selector="Border.badge.warn">
+      <Setter Property="Background" Value="{StaticResource Brush.WarningWash}"/>
+      <Setter Property="BorderBrush" Value="#55D9A84E"/>
+    </Style>
+    <Style Selector="Border.badge.bad">
+      <Setter Property="Background" Value="{StaticResource Brush.DangerWash}"/>
+      <Setter Property="BorderBrush" Value="#55E5485F"/>
+    </Style>
+    <Style Selector="Border.note">
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,10"/>
+    </Style>
+    <Style Selector="Border.note.warn">
+      <Setter Property="Background" Value="{StaticResource Brush.WarningWash}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Warning}"/>
+    </Style>
+    <Style Selector="Border.note.bad">
+      <Setter Property="Background" Value="{StaticResource Brush.DangerWash}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Danger}"/>
+    </Style>
+    <Style Selector="Border.divider">
+      <Setter Property="Height" Value="1"/>
+      <Setter Property="Background" Value="{StaticResource Brush.Line}"/>
+    </Style>
+    <Style Selector="Border.field">
+      <Setter Property="Background" Value="{StaticResource Brush.Field}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="12,9"/>
+    </Style>
+
+    <!-- ===== Buttons: outlined charcoal, one solid cinnabar action ===== -->
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Background" Value="{StaticResource Brush.ButtonFill}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.LineStrong}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.PanelRaised}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.TextDim}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.ButtonFill}"/>
+      <Setter Property="Opacity" Value="0.4"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource Brush.Accent}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.OnAccent}"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.AccentBright}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.AccentBright}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.OnAccent}"/>
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.AccentDeep}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.AccentDeep}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.OnAccent}"/>
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="{StaticResource Brush.Danger}"/>
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.AccentBright}"/>
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+    </Style>
+
+    <!-- Icons are drawn as thin strokes, the way Segoe Fluent Icons look. -->
+    <Style Selector="Path.icon">
+      <Setter Property="Stroke" Value="{StaticResource Brush.Text}"/>
+      <Setter Property="StrokeThickness" Value="1.3"/>
+      <Setter Property="StrokeLineCap" Value="Round"/>
+      <Setter Property="StrokeJoin" Value="Round"/>
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+      <Setter Property="Stretch" Value="None"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style Selector="Button.primary Path.icon">
+      <Setter Property="Stroke" Value="{StaticResource Brush.OnAccent}"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem Path.icon">
+      <Setter Property="Stroke" Value="{StaticResource Brush.TextMuted}"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pointerover Path.icon, ListBox.nav ListBoxItem:selected Path.icon">
+      <Setter Property="Stroke" Value="{StaticResource Brush.Text}"/>
+    </Style>
+
+    <!-- ===== Sidebar navigation ===== -->
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="Padding" Value="14,0"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="CornerRadius" Value="0"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
+      <Setter Property="BorderThickness" Value="2,0,0,0"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.Hover}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.AccentWash}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent}"/>
+      <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.AccentWash}"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:disabled">
+      <Setter Property="Opacity" Value="0.35"/>
+    </Style>
+
+    <!-- ===== Inputs ===== -->
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="2"/>
+      <Setter Property="Background" Value="{StaticResource Brush.Field}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Line}"/>
+    </Style>
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+      <Setter Property="CornerRadius" Value="2"/>
+    </Style>
+  </Application.Styles>
+</Application>

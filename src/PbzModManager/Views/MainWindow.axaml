@@ -1,0 +1,901 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PbzModManager.ViewModels"
+        xmlns:stores="using:UEManager.Core.Stores"
+        x:Class="PbzModManager.Views.MainWindow"
+        x:Name="Root"
+        x:DataType="vm:MainViewModel"
+        Title="Linux PBZ Mod Manager · Phantom Blade Zero"
+        Icon="avares://linux-pbz-mod-manager/Assets/logo.png"
+        Width="1280" Height="820" MinWidth="960" MinHeight="600"
+        DragDrop.AllowDrop="True">
+
+  <Window.Styles>
+    <!-- Below a set width (MainWindow.NarrowWidth) the window is "narrow": the mod list's extra columns fold into one line. -->
+    <Style Selector="Window.narrow :is(Control).wideonly">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Window:not(.narrow) :is(Control).narrowonly">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+  </Window.Styles>
+
+  <Window.DataTemplates>
+    <!-- A row of the mod list: alone, or one file in a mod page's box (with MAIN / OPTIONAL and a red bar) -->
+    <DataTemplate DataType="vm:ModItemViewModel">
+      <Border BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,1,0,0" Padding="22,10" Background="Transparent">
+        <Panel>
+          <Rectangle Width="2" HorizontalAlignment="Left" Margin="-12,-4,0,-4"
+                     Fill="{StaticResource Brush.Accent}" IsVisible="{Binding RoleLabel, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Opacity="1" Classes.optional="{Binding IsOptional}">
+            <Rectangle.Styles>
+              <Style Selector="Rectangle.optional">
+                <Setter Property="Opacity" Value="0.45"/>
+              </Style>
+            </Rectangle.Styles>
+          </Rectangle>
+          <Grid ColumnDefinitions="70,*,Auto,Auto,Auto,Auto">
+            <ToggleSwitch IsChecked="{Binding IsEnabled}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" Margin="0,0,12,0">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="badge" Padding="6,1" Margin="0,0,8,0" IsVisible="{Binding RoleLabel, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Classes.optional="{Binding IsOptional}">
+                  <Border.Styles>
+                    <Style Selector="Border.badge">
+                      <Setter Property="Background" Value="{StaticResource Brush.AccentWash}"/>
+                      <Setter Property="BorderBrush" Value="{StaticResource Brush.AccentDeep}"/>
+                    </Style>
+                    <Style Selector="Border.badge.optional">
+                      <Setter Property="Background" Value="{StaticResource Brush.PanelRaised}"/>
+                      <Setter Property="BorderBrush" Value="{StaticResource Brush.LineStrong}"/>
+                    </Style>
+                  </Border.Styles>
+                  <TextBlock FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Text="{Binding RoleLabel}"/>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"
+                           Margin="0,0,8,0" ToolTip.Tip="{Binding Name}"/>
+                <TextBlock Grid.Column="2" Classes="small" Text="{Binding Version}" VerticalAlignment="Bottom"/>
+              </Grid>
+              <TextBlock Classes="small narrowonly" Text="{Binding MetaLine}"/>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border Classes="badge warn" Padding="6,1" IsVisible="{Binding NeedsUe4ss}">
+                  <TextBlock FontSize="10.5" Text="NEEDS UE4SS" Foreground="{StaticResource Brush.Warning}"/>
+                </Border>
+                <Border Classes="badge bad" Padding="6,1" IsVisible="{Binding HasProblem}">
+                  <TextBlock FontSize="10.5" Text="{Binding Problem}" Foreground="{StaticResource Brush.Danger}"/>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Grid.Column="2" Classes="small wideonly" Width="110" Text="{Binding TypeLabel}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="3" Classes="small wideonly" Width="90" Text="{Binding Size}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="4" Classes="small wideonly" Width="100" Text="{Binding Installed}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Button Padding="10,5" Content="Files" ToolTip.Tip="Open the manager's copy of this mod"
+                      Command="{Binding #Root.((vm:MainViewModel)DataContext).OpenModLibraryCommand}" CommandParameter="{Binding}"/>
+              <Button Classes="danger" Padding="10,5" Content="Uninstall"
+                      Command="{Binding #Root.((vm:MainViewModel)DataContext).UninstallCommand}" CommandParameter="{Binding}"/>
+            </StackPanel>
+          </Grid>
+        </Panel>
+      </Border>
+    </DataTemplate>
+
+    <!-- A question -->
+    <DataTemplate DataType="vm:ConfirmDialogViewModel">
+      <Border Classes="dialog" Width="480">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" Text="{Binding Title}"/>
+          <TextBlock Classes="body" Text="{Binding Message}"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"/>
+            <Button Classes="primary" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <!-- A line of text to type -->
+    <DataTemplate DataType="vm:TextInputDialogViewModel">
+      <Border Classes="dialog" Width="560">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title" Text="{Binding Title}"/>
+          <TextBlock Classes="body" Text="{Binding Message}"/>
+          <TextBox Text="{Binding Text}" FontFamily="{StaticResource Font.Mono}"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"/>
+            <Button Classes="primary" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <!-- The install review -->
+    <DataTemplate DataType="vm:InstallReviewViewModel">
+      <Border Classes="dialog" Width="680" MaxHeight="640">
+        <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="overline" Text="INSTALL A MOD"/>
+            <TextBlock Classes="title" Text="{Binding SourceName}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+          </StackPanel>
+          <Grid Grid.Row="1" ColumnDefinitions="*,12,170" Margin="0,18,0,14">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="caption" Text="NAME"/>
+              <TextBox Text="{Binding Name}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Classes="caption" Text="VERSION"/>
+              <TextBox Text="{Binding Version}" Watermark="optional"/>
+            </StackPanel>
+          </Grid>
+          <ScrollViewer Grid.Row="2">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="caption" Text="WHAT GOES INTO THE GAME"/>
+              <ItemsControl ItemsSource="{Binding Packages}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:PackageChoiceViewModel">
+                    <Border Classes="field" Margin="0,0,0,6">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Classes="small path" Text="{Binding Detail}" Foreground="{StaticResource Brush.TextMuted}"/>
+                        </StackPanel>
+                        <Border Grid.Column="2" Classes="badge">
+                          <TextBlock FontSize="11" Text="{Binding TypeLabel}"/>
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <!-- Update an installed mod that looks like this download, or keep both -->
+              <StackPanel Spacing="6" IsVisible="{Binding HasPlaces}" Margin="0,4,0,4">
+                <TextBlock Classes="caption" Text="WHERE IT GOES"/>
+                <ItemsControl ItemsSource="{Binding Places}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:PlaceOptionViewModel">
+                      <RadioButton GroupName="InstallPlace" IsChecked="{Binding IsSelected}" Content="{Binding Label}" Margin="0,0,0,2"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding PlaceNote}"
+                           IsVisible="{Binding PlaceNote, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Problems}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Border Classes="note bad" Margin="0,0,0,6">
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Brush.Danger}"/>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ItemsControl ItemsSource="{Binding Warnings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Border Classes="note warn" Margin="0,0,0,6">
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Brush.Warning}"/>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="small" Text="{Binding LeftOut}" TextWrapping="Wrap"
+                         IsVisible="{Binding LeftOut, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            </StackPanel>
+          </ScrollViewer>
+          <CheckBox Grid.Row="3" Margin="0,10,0,0" IsChecked="{Binding KeepSettings}" IsVisible="{Binding HasEditedSettings}"
+                    Content="Keep the settings I changed in this mod"/>
+          <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,18,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"/>
+            <Button Classes="primary" Content="{Binding InstallText}" Command="{Binding InstallCommand}" IsDefault="True"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid ColumnDefinitions="248,*">
+
+    <!-- ═════════ Sidebar ═════════ -->
+    <Border Background="{StaticResource Brush.Sidebar}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="0,24,0,20">
+        <!-- Emblem and name -->
+        <StackPanel DockPanel.Dock="Top" Margin="28,0,24,22" Spacing="0">
+          <Image Source="avares://linux-pbz-mod-manager/Assets/logo.png" Width="60" Height="60" HorizontalAlignment="Left"/>
+          <TextBlock Margin="0,14,0,0" FontFamily="{StaticResource Font.Heading}" FontSize="17" LetterSpacing="3"
+                     TextWrapping="Wrap" LineHeight="23" Text="{Binding SidebarTitle}"/>
+          <TextBlock Margin="0,4,0,0" Classes="overline" FontSize="10" Text="MOD MANAGER"/>
+        </StackPanel>
+
+        <!-- Launch, status, version -->
+        <StackPanel DockPanel.Dock="Bottom" Margin="24,0">
+          <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="14,10"
+                  Command="{Binding LaunchCommand}" IsEnabled="{Binding CanLaunch}">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Path Classes="icon" Data="M 4,2.5 L 13,8 L 4,13.5 Z" IsVisible="{Binding IsGameIdle}"/>
+              <TextBlock Text="{Binding LaunchButtonText}" FontWeight="SemiBold"/>
+            </StackPanel>
+          </Button>
+          <!-- While the game starts: a loading line under the button, and what is happening -->
+          <StackPanel IsVisible="{Binding IsGameStarting}" Margin="0,10,0,0" Spacing="6">
+            <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="{StaticResource Brush.Accent}" Background="{StaticResource Brush.Line}"/>
+            <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextMuted}" Text="{Binding StartingText}"/>
+          </StackPanel>
+          <Border Classes="divider" Margin="0,20,0,14"/>
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Ellipse Width="7" Height="7" Fill="{StaticResource Brush.Success}" IsVisible="{Binding HasGame}"/>
+            <Ellipse Width="7" Height="7" Fill="{StaticResource Brush.Danger}" IsVisible="{Binding NeedsSetup}"/>
+            <TextBlock FontSize="12" Text="{Binding GameStatusText}"/>
+          </StackPanel>
+          <TextBlock Margin="16,4,0,0" FontSize="11.5" Foreground="{StaticResource Brush.TextDim}">
+            <Run Text="{Binding AppName}"/><Run Text=" "/><Run Text="{Binding AppVersion}"/>
+          </TextBlock>
+        </StackPanel>
+
+        <!-- Pages -->
+        <ListBox Classes="nav" Margin="12,0" SelectedIndex="{Binding SelectedPage}">
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Classes="icon" Data="M 2,7.5 L 8,2.5 L 14,7.5 M 3.5,6.5 L 3.5,13.5 L 12.5,13.5 L 12.5,6.5 M 6.5,13.5 L 6.5,9.5 L 9.5,9.5 L 9.5,13.5"/>
+              <TextBlock Text="Home" VerticalAlignment="Center" FontSize="13.5"/>
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem IsEnabled="{Binding HasGame}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Classes="icon" Data="M 2.5,2.5 L 2.5,13.5 M 5.5,2.5 L 5.5,13.5 M 8.5,3 L 11.5,13.2 M 13.5,2.5 L 13.5,13.5"/>
+              <TextBlock Text="Mods" VerticalAlignment="Center" FontSize="13.5"/>
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem IsEnabled="{Binding HasGame}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Classes="icon" Data="M 6,2.5 C 4,2.5 4.5,4 4.5,6 C 4.5,7.5 4,8 2.5,8 C 4,8 4.5,8.5 4.5,10 C 4.5,12 4,13.5 6,13.5 M 10,2.5 C 12,2.5 11.5,4 11.5,6 C 11.5,7.5 12,8 13.5,8 C 12,8 11.5,8.5 11.5,10 C 11.5,12 12,13.5 10,13.5"/>
+              <TextBlock Text="UE4SS" VerticalAlignment="Center" FontSize="13.5"/>
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem IsEnabled="{Binding HasGame}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Classes="icon" Data="M 4.5,2.5 L 11.5,2.5 L 11.5,5.5 C 11.5,7.5 10,9 8,9 C 6,9 4.5,7.5 4.5,5.5 Z M 8,9 L 8,13.5 M 5,13.5 L 11,13.5"/>
+              <TextBlock Text="Proton" VerticalAlignment="Center" FontSize="13.5"/>
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Classes="icon" Data="M 8,1.8 A 6.2,6.2 0 1 1 7.99,1.8 Z M 8,7 L 8,11.5 M 8,4.6 L 8,4.8"/>
+              <TextBlock Text="About" VerticalAlignment="Center" FontSize="13.5"/>
+            </StackPanel>
+          </ListBoxItem>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- ═════════ Content ═════════ -->
+    <Grid Grid.Column="1" ClipToBounds="True">
+      <!-- Cover art, anchored top right, faded to ink toward the lower left -->
+      <Panel HorizontalAlignment="Right" VerticalAlignment="Top" Width="1100" Height="367" IsHitTestVisible="False" Opacity="0.85">
+        <Image Source="avares://linux-pbz-mod-manager/Assets/background.jpg" Stretch="UniformToFill">
+          <Image.OpacityMask>
+            <LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,0%">
+              <GradientStop Offset="0" Color="#FF000000"/>
+              <GradientStop Offset="0.45" Color="#B0000000"/>
+              <GradientStop Offset="1" Color="#00000000"/>
+            </LinearGradientBrush>
+          </Image.OpacityMask>
+        </Image>
+        <Rectangle>
+          <Rectangle.Fill>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Offset="0" Color="#000B0A0A"/>
+              <GradientStop Offset="0.55" Color="#660B0A0A"/>
+              <GradientStop Offset="1" Color="#FF0B0A0A"/>
+            </LinearGradientBrush>
+          </Rectangle.Fill>
+        </Rectangle>
+      </Panel>
+
+      <!-- The loading line across the top while the game starts -->
+      <ProgressBar VerticalAlignment="Top" IsIndeterminate="True" Height="2" MinHeight="2" CornerRadius="0" ZIndex="5"
+                   Foreground="{StaticResource Brush.Accent}" Background="Transparent" IsVisible="{Binding IsGameStarting}"/>
+
+      <ScrollViewer Padding="0">
+        <Grid Margin="56,32,56,40" MaxWidth="1120" HorizontalAlignment="Stretch">
+
+          <!-- ══ Home ══ -->
+          <StackPanel IsVisible="{Binding IsHomePage}" Spacing="20">
+            <Grid>
+              <StackPanel>
+                <TextBlock Classes="overline" Text="{Binding Motto}"/>
+                <TextBlock Classes="display" Margin="0,10,0,0" Text="{Binding GameName}"/>
+                <Rectangle Width="200" Height="2" Margin="0,14,0,0" HorizontalAlignment="Left" Fill="{StaticResource Brush.Stroke}"/>
+              </StackPanel>
+              <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="10,5">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse Width="7" Height="7" Fill="{StaticResource Brush.Success}" IsVisible="{Binding HasGame}"/>
+                  <Ellipse Width="7" Height="7" Fill="{StaticResource Brush.Danger}" IsVisible="{Binding NeedsSetup}"/>
+                  <TextBlock FontSize="12" Text="{Binding GameStatusText}" Classes.missing="{Binding NeedsSetup}" Classes.starting="{Binding IsGameStarting}">
+                    <TextBlock.Styles>
+                      <Style Selector="TextBlock">
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Success}"/>
+                      </Style>
+                      <Style Selector="TextBlock.starting">
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Warning}"/>
+                      </Style>
+                      <Style Selector="TextBlock.missing">
+                        <Setter Property="Foreground" Value="{StaticResource Brush.Danger}"/>
+                      </Style>
+                    </TextBlock.Styles>
+                  </TextBlock>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Game not found: search Steam or enter the folder -->
+            <Border Classes="card" BorderBrush="{StaticResource Brush.AccentDeep}" IsVisible="{Binding NeedsSetup}">
+              <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="title" Text="Game not found"/>
+                  <TextBlock Classes="body" Text="{Binding SetupMessage}"
+                             IsVisible="{Binding SetupMessage, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                </StackPanel>
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="caption" Text="GAME FOLDER"/>
+                  <Grid ColumnDefinitions="*,8,Auto">
+                    <TextBox Text="{Binding ManualPath}" Watermark="/path/to/Phantom Blade Zero" FontFamily="{StaticResource Font.Mono}"/>
+                    <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseGameFolderCommand}"/>
+                  </Grid>
+                  <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding SetupHint}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="primary" Content="Use this folder" Command="{Binding UseManualPathCommand}"/>
+                  <Button Content="Search Steam again" Command="{Binding SearchSteamCommand}"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Stat tiles -->
+            <Border Classes="card" Padding="0" IsVisible="{Binding HasGame}">
+              <Grid ColumnDefinitions="*,*,*,*">
+                <Border Padding="22,18" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="STORE"/>
+                    <TextBlock Classes="value" Text="{Binding StoreValue}"/>
+                    <TextBlock Classes="small" Text="{Binding StoreNote}"/>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Padding="22,18" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="MODS"/>
+                    <TextBlock Classes="value" Text="{Binding Mods.Count}"/>
+                    <TextBlock Classes="small"><Run Text="{Binding EnabledCount}"/><Run Text=" enabled"/></TextBlock>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Padding="22,18" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="UE4SS"/>
+                    <TextBlock Classes="value" Text="{Binding Ue4ssValue}"/>
+                    <TextBlock Classes="small" Text="{Binding Ue4ssNote}"/>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Padding="22,18">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="UNMANAGED"/>
+                    <TextBlock Classes="value" Text="{Binding UnmanagedCount}"/>
+                    <TextBlock Classes="small" Text="In ~mods, left alone"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
+
+            <Grid ColumnDefinitions="*,20,*" IsVisible="{Binding HasGame}">
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="overline" Text="QUICK START"/>
+                  <TextBlock Classes="title" Text="Add a new mod"/>
+                  <TextBlock Classes="body" Text="Drop a .zip, .7z or .rar download, a .pak file or a mod folder anywhere on this window. It is unpacked and checked before anything reaches the game."/>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,8,0,0">
+                    <Button Classes="primary" Command="{Binding AddModFileCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="icon" Data="M 8,2.5 L 8,10.5 M 4.5,7 L 8,10.5 L 11.5,7 M 3,13.5 L 13,13.5"/>
+                        <TextBlock Text="Install from 7z/zip/rar…"/>
+                      </StackPanel>
+                    </Button>
+                    <Button Command="{Binding AddModFolderCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="icon" Data="M 2,4 L 6,4 L 7.5,5.5 L 14,5.5 L 14,12.5 L 2,12.5 Z"/>
+                        <TextBlock Text="Install from folder…"/>
+                      </StackPanel>
+                    </Button>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Classes="card">
+                <StackPanel Spacing="8">
+                  <Grid>
+                    <TextBlock Classes="overline" Text="INSTALLATION"/>
+                    <Button HorizontalAlignment="Right" Padding="10,4" Command="{Binding ChangeGameFolderCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="icon" Data="M 3,13 L 3.5,10.5 L 10.5,3.5 L 12.5,5.5 L 5.5,12.5 Z"/>
+                        <TextBlock Text="Change…" FontSize="12"/>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <TextBlock Classes="title" Text="Game folders"/>
+                  <TextBlock Classes="caption" Text="INSTALL FOLDER" Margin="0,4,0,0"/>
+                  <SelectableTextBlock Classes="path" Text="{Binding GameFolder}" TextWrapping="Wrap"/>
+                  <TextBlock Classes="caption" Text="MODS FOLDER"/>
+                  <SelectableTextBlock Classes="path" Text="{Binding ModsPath}" TextWrapping="Wrap"/>
+                  <TextBlock Classes="caption" Text="PROTON LAUNCH OPTION"/>
+                  <TextBlock FontSize="12" TextWrapping="Wrap"><Run Text="{Binding ProtonValue}"/><Run Text="  ·  "/><Run Text="{Binding ProtonNote}" Foreground="{StaticResource Brush.TextMuted}"/></TextBlock>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,8,0,0">
+                    <Button Content="Open game folder" Command="{Binding OpenGameFolderCommand}"/>
+                    <Button Content="Open mods folder" Command="{Binding OpenModsFolderCommand}"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </StackPanel>
+
+          <!-- ══ Mods ══ -->
+          <StackPanel IsVisible="{Binding IsModsPage}" Spacing="20">
+            <StackPanel>
+              <TextBlock Classes="overline" Text="{Binding Motto}"/>
+              <TextBlock Classes="display" Margin="0,10,0,0" Text="Mods"/>
+              <Rectangle Width="200" Height="2" Margin="0,14,0,0" HorizontalAlignment="Left" Fill="{StaticResource Brush.Stroke}"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <WrapPanel ItemSpacing="8" LineSpacing="8" Classes="toolbar">
+                <Button Classes="primary" Command="{Binding AddModFileCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="icon" Data="M 8,2.5 L 8,13.5 M 2.5,8 L 13.5,8"/>
+                    <TextBlock Text="Install mod…"/>
+                  </StackPanel>
+                </Button>
+                <Button Content="Install from folder…" Command="{Binding AddModFolderCommand}"/>
+                <Button Content="{Binding TestButtonText}" Command="{Binding ToggleTestWithoutModsCommand}"/>
+                <Button Content="Open mods folder" Command="{Binding OpenModsFolderCommand}"/>
+              </WrapPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Top" Margin="14,0,0,0" Classes="wideonly">
+                <TextBlock Classes="small" Text="{Binding ModsSummary}" VerticalAlignment="Center"/>
+                <TextBox Width="220" Watermark="Search mods" Text="{Binding Filter}"/>
+              </StackPanel>
+              <!-- Narrow window: the search gets a row of its own -->
+              <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,10,0,0" Classes="narrowonly">
+                <TextBox Watermark="Search mods" Text="{Binding Filter}"/>
+                <TextBlock Grid.Column="1" Classes="small" Text="{Binding ModsSummary}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+              </Grid>
+            </Grid>
+
+            <Border Classes="card" IsVisible="{Binding HasNoMods}" Padding="40,48">
+              <StackPanel HorizontalAlignment="Center" Spacing="8" MaxWidth="460">
+                <TextBlock Classes="title" Text="No mods yet" HorizontalAlignment="Center"/>
+                <TextBlock Classes="body" TextAlignment="Center"
+                           Text="Drop a download anywhere on this window, or use Install mod. Every file the manager places is tracked, so it can always be taken out again."/>
+              </StackPanel>
+            </Border>
+
+            <!-- One card per mod page (or per mod without one), folding up to its header -->
+            <StackPanel IsVisible="{Binding !HasNoMods}" Spacing="0">
+              <Grid ColumnDefinitions="70,*,Auto,Auto,Auto,Auto" Margin="23,0,23,8">
+                <TextBlock Grid.Column="1" Classes="caption" Text="NAME" VerticalAlignment="Bottom"/>
+                <TextBlock Grid.Column="2" Classes="caption wideonly" Width="110" Text="TYPE" VerticalAlignment="Bottom"/>
+                <TextBlock Grid.Column="3" Classes="caption wideonly" Width="90" Text="SIZE" VerticalAlignment="Bottom"/>
+                <TextBlock Grid.Column="4" Classes="caption wideonly" Width="100" Text="INSTALLED" VerticalAlignment="Bottom"/>
+                <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="14" HorizontalAlignment="Right" MinWidth="170">
+                  <Button Classes="link" Command="{Binding CollapseAllModsCommand}">
+                    <TextBlock Classes="caption" Text="COLLAPSE ALL" Foreground="{StaticResource Brush.TextMuted}"/>
+                  </Button>
+                  <Button Classes="link" Command="{Binding ExpandAllModsCommand}">
+                    <TextBlock Classes="caption" Text="EXPAND ALL" Foreground="{StaticResource Brush.TextMuted}"/>
+                  </Button>
+                </StackPanel>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding FilteredGroups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:ModGroupViewModel">
+                    <Border Classes="card" Padding="0" Margin="0,0,0,10">
+                      <StackPanel>
+                        <!-- Header: fold, mod page, name, files, link -->
+                        <Border Background="#0BECE6DA" Padding="10,8,16,8">
+                          <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                            <Button Classes="fold" Command="{Binding ToggleExpandedCommand}" Padding="6" Margin="0,0,6,0"
+                                    Background="Transparent" BorderThickness="0" ToolTip.Tip="Show or hide the files">
+                              <Path Classes="icon" Data="{Binding Chevron}"/>
+                            </Button>
+                            <Border Grid.Column="1" Classes="badge" Padding="7,2" Classes.nopage="{Binding !HasSiteId}">
+                              <Border.Styles>
+                                <Style Selector="Border.badge">
+                                  <Setter Property="Background" Value="{StaticResource Brush.AccentWash}"/>
+                                  <Setter Property="BorderBrush" Value="{StaticResource Brush.AccentDeep}"/>
+                                </Style>
+                                <Style Selector="Border.badge.nopage">
+                                  <Setter Property="Background" Value="{StaticResource Brush.PanelRaised}"/>
+                                  <Setter Property="BorderBrush" Value="{StaticResource Brush.LineStrong}"/>
+                                </Style>
+                                <Style Selector="Border.badge TextBlock">
+                                  <Setter Property="Foreground" Value="{StaticResource Brush.AccentBright}"/>
+                                </Style>
+                                <Style Selector="Border.badge.nopage TextBlock">
+                                  <Setter Property="Foreground" Value="{StaticResource Brush.TextDim}"/>
+                                </Style>
+                              </Border.Styles>
+                              <TextBlock FontSize="10.5" FontWeight="SemiBold" LetterSpacing="1.2" Text="{Binding PageBadge}"/>
+                            </Border>
+                            <TextBlock Grid.Column="2" Margin="12,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding Title}">
+                              <Run Text="{Binding Title}" FontFamily="{StaticResource Font.Heading}" FontSize="16"/><Run Text="    "/><Run Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource Brush.TextMuted}"/>
+                            </TextBlock>
+                            <Panel Grid.Column="3">
+                              <Button Padding="10,4" IsVisible="{Binding HasPage}"
+                                      Command="{Binding #Root.((vm:MainViewModel)DataContext).OpenModPageCommand}" CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <Path Classes="icon" Data="M 9,2.5 L 13.5,2.5 L 13.5,7 M 13.5,2.5 L 7.5,8.5 M 11.5,9.5 L 11.5,13.5 L 2.5,13.5 L 2.5,4.5 L 6.5,4.5"/>
+                                  <TextBlock Text="Mod page" FontSize="12"/>
+                                </StackPanel>
+                              </Button>
+                              <Button Padding="10,4" IsVisible="{Binding CanAddPage}"
+                                      Command="{Binding #Root.((vm:MainViewModel)DataContext).AddModPageCommand}" CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <Path Classes="icon" Data="M 8,3 L 8,13 M 3,8 L 13,8"/>
+                                  <TextBlock Text="Add mod page…" FontSize="12"/>
+                                </StackPanel>
+                              </Button>
+                            </Panel>
+                          </Grid>
+                        </Border>
+                        <!-- The files: each its own row (MAIN / OPTIONAL when the page has several) -->
+                        <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}"/>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ══ UE4SS ══ -->
+          <StackPanel IsVisible="{Binding IsUe4ssPage}" Spacing="20">
+            <StackPanel>
+              <TextBlock Classes="overline" Text="SCRIPT LOADER"/>
+              <TextBlock Classes="display" Margin="0,10,0,0" Text="UE4SS"/>
+              <Rectangle Width="200" Height="2" Margin="0,14,0,0" HorizontalAlignment="Left" Fill="{StaticResource Brush.Stroke}"/>
+            </StackPanel>
+            <Border Classes="card" Padding="0">
+              <Grid ColumnDefinitions="*,*">
+                <Border Padding="22,18" BorderBrush="{StaticResource Brush.Line}" BorderThickness="0,0,1,0">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="STATUS"/>
+                    <TextBlock Classes="value" Text="{Binding Ue4ssStatus}"/>
+                    <TextBlock Classes="small" Text="Lua, Blueprint (LogicMods) and C++ mods"/>
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Padding="22,18">
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="caption" Text="RELEASE FOR THIS GAME"/>
+                    <TextBlock Classes="value" Text="{Binding Ue4ssLatestText}" FontSize="17" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="title" Text="Install and update"/>
+                <TextBlock Classes="body"
+                           Text="Pak-only mods do not need UE4SS. On Linux, Wine only loads UE4SS when Steam starts the game with a DLL override; the Proton page sets it."/>
+                <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,6,0,0">
+                  <Button Classes="primary" Content="{Binding Ue4ssButtonText}" Command="{Binding DownloadUe4ssCommand}"/>
+                  <Button Content="Install from file…" Command="{Binding InstallUe4ssFromFileCommand}"/>
+                  <Button Content="Open UE4SS.log" Command="{Binding OpenUe4ssLogCommand}" IsEnabled="{Binding Ue4ssInstalled}"/>
+                  <Button Content="Open exe folder" Command="{Binding OpenUe4ssFolderCommand}"/>
+                  <Button Classes="danger" Content="Remove UE4SS" Command="{Binding RemoveUe4ssCommand}" IsEnabled="{Binding Ue4ssInstalled}"/>
+                </WrapPanel>
+                <TextBlock Classes="caption" Text="INSTALLED NEXT TO" Margin="0,6,0,0"/>
+                <SelectableTextBlock Classes="path" Text="{Binding Ue4ssFolder}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ══ Proton ══ -->
+          <StackPanel IsVisible="{Binding IsProtonPage}" Spacing="20">
+            <StackPanel>
+              <TextBlock Classes="overline" Text="{Binding ProtonOverline}"/>
+              <TextBlock Classes="display" Margin="0,10,0,0" Text="Proton"/>
+              <Rectangle Width="200" Height="2" Margin="0,14,0,0" HorizontalAlignment="Left" Fill="{StaticResource Brush.Stroke}"/>
+            </StackPanel>
+            <!-- A copy Steam does not know: this app starts it with a Proton build -->
+            <Border Classes="card" IsVisible="{Binding !IsSteamInstall}">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="title" Text="How to start the game"/>
+                <TextBlock Classes="body"
+                           Text="This copy of the game is not in a Steam library. Start it through its Steam shortcut (as Play in Steam does), or let this app start it with a Proton build you pick, the way Heroic or Lutris do."/>
+
+                <!-- Through the Steam shortcut, when there is one -->
+                <StackPanel Spacing="8" IsVisible="{Binding HasShortcut}" Margin="0,4,0,0">
+                  <RadioButton GroupName="StartMethod" IsChecked="{Binding LaunchThroughShortcut}">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding ShortcutTitle}"/>
+                      <TextBlock Classes="small" TextWrapping="Wrap"
+                                 Text="Recommended. Steam starts it exactly like its Play button: its Proton, the shortcut's launch options, and the menu's 3D scene renders."/>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton GroupName="StartMethod" IsChecked="{Binding StartWithApp}">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="With Proton from this app"/>
+                      <TextBlock Classes="small" TextWrapping="Wrap"
+                                 Text="Without Steam. The main menu's background may stay black this way."/>
+                    </StackPanel>
+                  </RadioButton>
+                </StackPanel>
+
+                <Border Classes="field" IsVisible="{Binding UsesShortcut}" Padding="16,12" Margin="0,4,0,0">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="caption" Text="PROTON (CHOSEN IN STEAM)"/>
+                    <TextBlock FontSize="14" Text="{Binding ShortcutProtonText}"/>
+                    <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding ShortcutProtonHint}"/>
+                    <Border Classes="divider" Margin="0,6,0,4"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="caption" Text="THE SHORTCUT'S LAUNCH OPTIONS" VerticalAlignment="Center"/>
+                      <Border Grid.Column="1" Classes="badge good" IsVisible="{Binding ShortcutHasUe4ss}">
+                        <TextBlock FontSize="11.5" Text="Loads UE4SS" Foreground="{StaticResource Brush.Success}"/>
+                      </Border>
+                      <Border Grid.Column="1" Classes="badge warn" IsVisible="{Binding ShortcutMissesUe4ss}">
+                        <TextBlock FontSize="11.5" Text="Doesn't load UE4SS" Foreground="{StaticResource Brush.Warning}"/>
+                      </Border>
+                    </Grid>
+                    <SelectableTextBlock Classes="path" Text="{Binding ShortcutOptions}" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                      <Button Classes="primary" Content="Add UE4SS to the shortcut" IsVisible="{Binding ShortcutMissesUe4ss}"
+                              Command="{Binding AddUe4ssToShortcutCommand}"/>
+                      <Button Classes="danger" Content="Remove UE4SS from the shortcut" IsVisible="{Binding ShortcutHasUe4ss}"
+                              Command="{Binding RemoveUe4ssFromShortcutCommand}"/>
+                    </StackPanel>
+                    <TextBlock Classes="small" TextWrapping="Wrap"
+                               Text="The button adds WINEDLLOVERRIDES=&quot;dwmapi=n,b&quot; in front of your options and keeps the rest. Steam must be closed while it's saved (the app offers to close it); the old file is kept as shortcuts.vdf.uemm-backup."/>
+                  </StackPanel>
+                </Border>
+
+                <StackPanel Spacing="10" IsVisible="{Binding UsesAppProton}">
+                <TextBlock Classes="caption" Text="EXECUTABLE" Margin="0,6,0,0"/>
+                <Grid ColumnDefinitions="*,8,Auto,8,Auto">
+                  <TextBox Text="{Binding ExecutablePath}" FontFamily="{StaticResource Font.Mono}" Watermark="/path/to/PBZ.exe"/>
+                  <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseExecutableCommand}"/>
+                  <Button Grid.Column="4" Content="Default" ToolTip.Tip="The game's own exe: platform/steam/PBZ.exe" Command="{Binding ResetExecutableCommand}"/>
+                </Grid>
+
+                <TextBlock Classes="caption" Text="PROTON" Margin="0,6,0,0"/>
+                <Grid ColumnDefinitions="*,8,Auto">
+                  <ComboBox ItemsSource="{Binding ProtonToolList}" SelectedItem="{Binding SelectedProtonTool}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="stores:ProtonTool">
+                        <StackPanel Spacing="1">
+                          <TextBlock Text="{Binding Name}"/>
+                          <TextBlock FontSize="11" Foreground="{StaticResource Brush.TextDim}" Text="{Binding Folder}"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="2" Content="Rescan" Command="{Binding RescanProtonToolsCommand}"/>
+                </Grid>
+                <Border Classes="note warn" IsVisible="{Binding HasNoProtonTools}">
+                  <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Brush.Warning}"
+                             Text="No Proton build was found. Install GE-Proton (into ~/.local/share/Steam/compatibilitytools.d) or a Proton from Steam, then press Rescan."/>
+                </Border>
+
+                <TextBlock Classes="caption" Text="LAUNCH OPTIONS (OPTIONAL, AS IN STEAM)" Margin="0,6,0,0"/>
+                <TextBox Text="{Binding LaunchArguments}" FontFamily="{StaticResource Font.Mono}" TextWrapping="Wrap"
+                         Watermark="PROTON_ENABLE_WAYLAND=1 mangohud %command% -dx12"/>
+                <TextBlock Classes="small" TextWrapping="Wrap" IsVisible="{Binding HasLaunchOptionsPreview}"
+                           Text="{Binding LaunchOptionsPreview}" Foreground="{StaticResource Brush.Success}"/>
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Paste the same launch options as in Steam: NAME=value variables, then programs such as mangohud or gamemoderun, then %command%, then the game's own arguments. UE4SS's override is added for you."/>
+
+                <StackPanel Spacing="4" Margin="0,6,0,0">
+                  <CheckBox IsChecked="{Binding LoadUe4ssAtLaunch}">
+                    <TextBlock><Run Text="Load UE4SS  "/><Run Text="{Binding OverrideText}" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Brush.TextMuted}"/></TextBlock>
+                  </CheckBox>
+                  <CheckBox IsChecked="{Binding UseUmu}" IsVisible="{Binding HasUmu}"
+                            Content="Start through umu-run (runs Proton in the Steam Runtime, as Steam does)"/>
+                </StackPanel>
+
+                <TextBlock Classes="caption" Text="WINE PREFIX" Margin="0,6,0,0"/>
+                <Grid ColumnDefinitions="*,8,Auto,8,Auto">
+                  <ComboBox ItemsSource="{Binding PrefixChoices}" SelectedItem="{Binding SelectedPrefix}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PrefixChoice">
+                        <StackPanel Spacing="1">
+                          <TextBlock Text="{Binding Label}"/>
+                          <TextBlock FontSize="11" Foreground="{StaticResource Brush.TextDim}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowsePrefixCommand}"/>
+                  <Button Grid.Column="4" Content="Open" Command="{Binding OpenPrefixCommand}"/>
+                </Grid>
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Pick a Steam shortcut's prefix to share one with Steam: the game's settings, caches and installed runtimes then stay the same whichever way you start it."/>
+                <Border Classes="note warn" IsVisible="{Binding HasPrefixWarning}">
+                  <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Brush.Warning}" Text="{Binding PrefixWarning}"/>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                  <Button Classes="primary" Command="{Binding LaunchWithProtonCommand}" IsEnabled="{Binding CanLaunchWithProton}">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                      <Path Classes="icon" Data="M 4,2.5 L 13,8 L 4,13.5 Z"/>
+                      <TextBlock Text="Launch with Proton"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Content="Open logs" Command="{Binding OpenLogsCommand}"/>
+                </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Runtimes the game may need in its prefix -->
+            <Border Classes="card" IsVisible="{Binding !IsSteamInstall}">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="title" Text="Prefix runtimes"/>
+                  <Button Grid.Column="1" Padding="10,4" Content="Refresh" Command="{Binding RefreshRuntimeListCommand}"/>
+                </Grid>
+                <TextBlock Classes="body"
+                           Text="If the game says a DLL such as VCRUNTIME140.dll or MSVCP140.dll is missing, install the runtime here."/>
+                <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding RuntimeToolText}"/>
+                <ItemsControl ItemsSource="{Binding Runtimes}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:RuntimeItemViewModel">
+                      <Border Classes="field" Margin="0,0,0,8" Padding="14,10">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Spacing="2" Margin="0,0,12,0">
+                            <TextBlock Text="{Binding Label}" FontSize="14"/>
+                            <TextBlock Classes="small" Text="{Binding Description}" TextWrapping="Wrap"/>
+                          </StackPanel>
+                          <Border Grid.Column="1" Classes="badge good" IsVisible="{Binding IsInstalled}" Padding="10,4">
+                            <TextBlock FontSize="12" Text="Installed ✓" Foreground="{StaticResource Brush.Success}"/>
+                          </Border>
+                          <Button Grid.Column="1" Classes="primary" Content="Install" IsVisible="{Binding IsMissing}"
+                                  Command="{Binding #Root.((vm:MainViewModel)DataContext).InstallRuntimeCommand}" CommandParameter="{Binding}"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="small" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                             Text="Anything else (fonts, other runtimes, settings): open winetricks on the same prefix."/>
+                  <Button Grid.Column="1" Content="Open winetricks…" Command="{Binding OpenWinetricksCommand}" IsEnabled="{Binding CanOpenWinetricks}"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <StackPanel Spacing="20" IsVisible="{Binding IsSteamInstall}">
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="title" Text="Let Wine load UE4SS"/>
+                <TextBlock Classes="body"
+                           Text="UE4SS hooks in through a proxy DLL next to PBZ.exe. Proton uses its own built-in copy of that DLL unless the game starts with this option:"/>
+                <Border Classes="field">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <SelectableTextBlock Classes="path" Text="{Binding RecommendedOptions}" VerticalAlignment="Center" Foreground="{StaticResource Brush.Success}"/>
+                    <Button Grid.Column="1" Padding="10,4" Content="Copy" Command="{Binding CopyRecommendedCommand}"/>
+                  </Grid>
+                </Border>
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Set it with the button below, or paste it in Steam: Phantom Blade Zero → Properties → General → Launch options. Your other options (gamemoderun, PROTON_* variables, game arguments) are kept."/>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="note warn" IsVisible="{Binding SteamRunning}">
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Brush.Warning}"
+                         Text="Steam is running. It overwrites its settings when it exits, so the manager will offer to close it before changing them."/>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="overline" Text="STEAM ACCOUNTS ON THIS COMPUTER" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Padding="10,4" Content="Refresh" Command="{Binding RefreshProtonCommand}"/>
+            </Grid>
+            <Border Classes="card" IsVisible="{Binding HasNoAccounts}">
+              <TextBlock Classes="body" Text="No Steam account settings were found (Steam not found, or never signed in). Copy the option above and paste it in Steam by hand."/>
+            </Border>
+            <ItemsControl ItemsSource="{Binding ProtonAccounts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:ProtonAccountViewModel">
+                  <Border Classes="card" Margin="0,0,0,12">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="title" FontSize="17" Text="{Binding Title}"/>
+                        <Border Grid.Column="1" Classes="badge warn" Classes.good="{Binding IsFixed}">
+                          <TextBlock FontSize="11.5" Text="{Binding Status}"/>
+                        </Border>
+                      </Grid>
+                      <TextBlock Classes="caption" Text="CURRENT LAUNCH OPTIONS" Margin="0,4,0,0"/>
+                      <SelectableTextBlock Classes="path" Text="{Binding Options}" TextWrapping="Wrap"/>
+                      <TextBlock Classes="caption" Text="AFTER THE CHANGE" IsVisible="{Binding !IsFixed}"/>
+                      <SelectableTextBlock Classes="path" Text="{Binding Preview}" TextWrapping="Wrap" Foreground="{StaticResource Brush.Success}" IsVisible="{Binding !IsFixed}"/>
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                        <Button Classes="primary" Content="Set launch option" IsVisible="{Binding !IsFixed}"
+                                Command="{Binding #Root.((vm:MainViewModel)DataContext).ApplyProtonFixCommand}" CommandParameter="{Binding}"/>
+                        <Button Classes="danger" Content="Remove it" IsVisible="{Binding IsFixed}"
+                                Command="{Binding #Root.((vm:MainViewModel)DataContext).RemoveProtonFixCommand}" CommandParameter="{Binding}"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ══ About ══ -->
+          <StackPanel IsVisible="{Binding IsAboutPage}" Spacing="20">
+            <StackPanel>
+              <TextBlock Classes="overline" Text="ABOUT"/>
+              <TextBlock Classes="display" Margin="0,10,0,0" Text="{Binding AppName}"/>
+              <Rectangle Width="200" Height="2" Margin="0,14,0,0" HorizontalAlignment="Left" Fill="{StaticResource Brush.Stroke}"/>
+            </StackPanel>
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="caption" Text="VERSION"/>
+                <TextBlock Text="{Binding AppVersion}"/>
+                <TextBlock Text="{Binding Credit}" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                <Button Classes="link" Content="{Binding UpstreamUrl}" Command="{Binding OpenUpstreamCommand}"/>
+                <TextBlock Classes="body" Text="{Binding ModifiedNotice}"/>
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Free software under the GNU General Public License version 3, with the additional terms below. It comes with no warranty."/>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="caption" Text="MANAGER DATA (MOD LIBRARY, BACKUPS, LOGS)"/>
+                <SelectableTextBlock Classes="path" Text="{Binding DataFolder}" TextWrapping="Wrap"/>
+                <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,8,0,0">
+                  <Button Content="Open data folder" Command="{Binding OpenDataFolderCommand}"/>
+                  <Button Content="Open logs" Command="{Binding OpenLogsCommand}"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <Expander Header="Additional terms (NOTICE.md)" HorizontalAlignment="Stretch">
+              <SelectableTextBlock Classes="path" Text="{Binding NoticeText}" TextWrapping="Wrap"/>
+            </Expander>
+            <Expander Header="Contributors" HorizontalAlignment="Stretch">
+              <SelectableTextBlock Classes="path" Text="{Binding ContributorsText}" TextWrapping="Wrap"/>
+            </Expander>
+            <Expander Header="GNU General Public License v3" HorizontalAlignment="Stretch">
+              <SelectableTextBlock Classes="path" Text="{Binding LicenseText}" TextWrapping="Wrap"/>
+            </Expander>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
+      <!-- Toast -->
+      <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="28" MaxWidth="480"
+              Classes="dialog toast" Padding="16,12" IsVisible="{Binding Toast, Converter={x:Static ObjectConverters.IsNotNull}}"
+              Classes.error="{Binding ToastIsError}">
+        <Border.Styles>
+          <Style Selector="Border.toast">
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Success}"/>
+          </Style>
+          <Style Selector="Border.toast.error">
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Danger}"/>
+          </Style>
+        </Border.Styles>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding Toast}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Content="✕" Padding="8,2" Margin="10,0,0,0" BorderThickness="0" Background="Transparent"
+                  Command="{Binding DismissToastCommand}"/>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ═════════ Overlays over the whole window ═════════ -->
+    <Border Grid.ColumnSpan="2" Background="{StaticResource Brush.Overlay}" IsVisible="{Binding HasDialog}">
+      <ContentControl Content="{Binding Dialog}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40"/>
+    </Border>
+    <Border Grid.ColumnSpan="2" Background="{StaticResource Brush.Busy}" IsVisible="{Binding IsBusy}">
+      <Border Classes="dialog" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="340">
+        <StackPanel Spacing="14">
+          <TextBlock Text="{Binding BusyText}" HorizontalAlignment="Center"/>
+          <ProgressBar IsIndeterminate="True" Foreground="{StaticResource Brush.Accent}"/>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>
