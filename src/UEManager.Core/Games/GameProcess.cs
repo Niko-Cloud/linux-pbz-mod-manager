@@ -73,6 +73,9 @@ public static class GameProcess
         return new string(name, 0, size);
     }
 
+    /// <summary>The game process last logged as running, so each one is logged once.</summary>
+    private static int _loggedProcess;
+
     /// <summary>
     /// On Linux the game runs in Wine (Proton). Its process's command line starts with the Windows path of the exe, such
     /// as Z:\home\me\...\PBZ.exe or C:\...\PBZ.exe; a Z: path is the Linux path and must be the game's own, any other
@@ -87,7 +90,9 @@ public static class GameProcess
             var executable = MatchingExecutable(arguments, executables, WineDrives(pid));
             if (executable is null)
                 continue;
-            Log.Info($"{game.Profile.DisplayName} is running: {Path.GetFileName(executable)}, process {pid}.");
+            // The app asks every few seconds while the game runs, so each process is logged once.
+            if (Interlocked.Exchange(ref _loggedProcess, pid) != pid)
+                Log.Info($"{game.Profile.DisplayName} is running: {Path.GetFileName(executable)}, process {pid}.");
             return true;
         }
         return false;
