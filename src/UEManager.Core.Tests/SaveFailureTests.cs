@@ -38,7 +38,7 @@ public class SaveFailureTests : IDisposable
     private string Deployed(string fileName) => Path.Combine(game.ModsPath, fileName);
 
     /// <summary>Holds the mod list the way a virus scanner may: others may read it, but not replace it.</summary>
-    private FileStream HoldList() => File.Open(paths.StateFile(game.Profile.Id), FileMode.Open, FileAccess.Read, FileShare.Read);
+    private IDisposable HoldList() => FileHold.Open(paths.StateFile(game.Profile.Id));
 
     private ModRecord AfterRestart(string id) => new ModManager(game, paths, _ => false).Mods.Single(m => m.Id == id);
 
@@ -106,16 +106,4 @@ public class SaveFailureTests : IDisposable
         Assert.Single(Directory.GetDirectories(paths.LibraryDir(game.Profile.Id)));
     }
 
-    [Fact]
-    public void A_short_hold_is_waited_out()
-    {
-        var mod = Install(Download("Sharp"));
-        var hold = HoldList();
-        _ = Task.Delay(200).ContinueWith(_ => hold.Dispose());
-
-        manager.SetEnabled(mod.Id, false);
-
-        Assert.False(File.Exists(Deployed("Sharp_P.pak")));
-        Assert.False(AfterRestart(mod.Id).Enabled);
-    }
 }

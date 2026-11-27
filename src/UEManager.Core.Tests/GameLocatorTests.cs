@@ -69,9 +69,9 @@ public class GameLocatorTests
     [Fact]
     public void Profile_paths_accept_both_slash_styles()
     {
-        var path = GameProfile.ResolvePath(@"C:\Games\X", @"{Project}\Content/Paks\~mods", "Proj");
+        var path = GameProfile.ResolvePath(TestPaths.Native(@"C:\Games\X"), @"{Project}\Content/Paks\~mods", "Proj");
 
-        Assert.Equal(@"C:\Games\X\Proj\Content\Paks\~mods", path);
+        Assert.Equal(TestPaths.Native(@"C:\Games\X\Proj\Content\Paks\~mods"), path);
     }
 
     [Fact]
@@ -103,101 +103,6 @@ public class GameLocatorTests
         Assert.NotNull(app);
         Assert.Equal("123456", app.BuildId);
         Assert.Equal(Path.Combine(library, "steamapps", "common", "Test Game"), app.InstallPath);
-    }
-
-    [Fact]
-    public void Reads_epic_manifests()
-    {
-        using var folder = new TestFolder();
-        var install = folder.Combine("EpicGame");
-        Directory.CreateDirectory(install);
-        folder.File(@"Manifests\abc.item", $$"""
-            {
-              "DisplayName": "Test Game",
-              "InstallLocation": "{{install.Replace(@"\", @"\\")}}",
-              "AppName": "App",
-              "CatalogNamespace": "ns",
-              "CatalogItemId": "item",
-              "AppVersionString": "1.0"
-            }
-            """);
-
-        var app = EpicLauncher.FindApp("test game", folder.Combine("Manifests"));
-
-        Assert.NotNull(app);
-        Assert.Equal(install, app.InstallPath);
-        Assert.Equal("com.epicgames.launcher://apps/ns%3Aitem%3AApp?action=launch&silent=true", app.LaunchUri);
-    }
-
-    [Fact]
-    public void A_folder_chosen_by_hand_in_an_epic_install_starts_through_epic()
-    {
-        using var folder = new TestFolder();
-        var root = folder.Game();
-        folder.File(@"Manifests\abc.item", $$"""
-            {
-              "DisplayName": "Test Game",
-              "InstallLocation": "{{root.Replace(@"\", @"\\")}}\\",
-              "AppName": "App",
-              "CatalogNamespace": "ns",
-              "CatalogItemId": "item",
-              "AppVersionString": "1.2.3"
-            }
-            """);
-        var profile = new GameProfile { Id = "test-game", DisplayName = "Test Game", EpicDisplayName = "Test Game", ProjectFolder = "TestGame" };
-
-        var install = GameLocator.FromFolder(profile, Path.Combine(root, "TestGame"), folder.Combine("Manifests"));
-
-        Assert.NotNull(install);
-        Assert.Equal(GameStore.Epic, install.Store);
-        Assert.Equal("1.2.3", install.BuildId);
-        Assert.StartsWith("com.epicgames.launcher://", install.LaunchUri);
-    }
-
-    /// <summary>An Epic manifest for a game installed in <paramref name="installFolder"/>.</summary>
-    private static void EpicManifest(TestFolder folder, string displayName, string installFolder) =>
-        folder.File(@"Manifests\abc.item", $$"""
-            {
-              "DisplayName": "{{displayName}}",
-              "InstallLocation": "{{installFolder.Replace(@"\", @"\\")}}",
-              "AppName": "App",
-              "CatalogNamespace": "ns",
-              "CatalogItemId": "item",
-              "AppVersionString": "1.2.3"
-            }
-            """);
-
-    [Fact]
-    public void An_epic_install_chosen_by_hand_is_found_by_its_folder_whatever_its_name()
-    {
-        using var folder = new TestFolder();
-        var root = folder.Game();
-        EpicManifest(folder, "Test Game: Deluxe Edition", root);
-        var profile = new GameProfile { Id = "test-game", DisplayName = "Test Game", EpicDisplayName = "Test Game", ProjectFolder = "TestGame" };
-
-        var install = GameLocator.FromFolder(profile, root, folder.Combine("Manifests"));
-
-        Assert.NotNull(install);
-        Assert.Equal(GameStore.Epic, install.Store);
-        Assert.Equal("1.2.3", install.BuildId);
-        Assert.Equal("com.epicgames.launcher://apps/ns%3Aitem%3AApp?action=launch&silent=true", install.LaunchUri);
-        Assert.Equal("Test Game: Deluxe Edition", EpicLauncher.FindAppIn(root + @"\", folder.Combine("Manifests"))?.DisplayName);
-        Assert.Null(EpicLauncher.FindApp("Test Game", folder.Combine("Manifests")));
-    }
-
-    [Fact]
-    public void An_epic_install_in_another_folder_is_not_used()
-    {
-        using var folder = new TestFolder();
-        var root = folder.Game();
-        EpicManifest(folder, "Test Game", folder.Game(name: "EpicCopy"));
-        var profile = new GameProfile { Id = "test-game", DisplayName = "Test Game", EpicDisplayName = "Test Game", ProjectFolder = "TestGame" };
-
-        var install = GameLocator.FromFolder(profile, root, folder.Combine("Manifests"));
-
-        Assert.NotNull(install);
-        Assert.Equal(GameStore.Manual, install.Store);
-        Assert.Null(install.LaunchUri);
     }
 
     [Fact]

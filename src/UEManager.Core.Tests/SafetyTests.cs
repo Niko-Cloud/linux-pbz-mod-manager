@@ -37,7 +37,7 @@ public class SafetyTests : IDisposable
     private string Deployed(string fileName) => Path.Combine(game.ModsPath, fileName);
 
     /// <summary>Opens a file the way the running game holds its paks: others may read it, but not move or delete it.</summary>
-    private static FileStream Hold(string path) => File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+    private static IDisposable Hold(string path) => FileHold.Open(path);
 
     [Fact]
     public void Nothing_changes_while_the_game_runs()

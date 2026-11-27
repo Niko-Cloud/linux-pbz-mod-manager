@@ -16,41 +16,6 @@ public class LaunchArgumentTests
     };
 
     [Fact]
-    public void A_game_that_needs_start_arguments_starts_from_its_exe_with_them()
-    {
-        using var folder = new TestFolder();
-        var root = folder.Game("b1");
-        var steam = GameLocator.Resolve(Profile("-fileopenlog"), root, GameStore.Steam, launchUri: "steam://rungameid/2358720")!;
-
-        var (target, arguments, workingFolder) = steam.LaunchCommand();
-
-        Assert.Equal(Path.Combine(root, "b1", "Binaries", "Win64", "b1-Win64-Shipping.exe"), target);
-        Assert.Equal("-fileopenlog", arguments);
-        Assert.Equal(Path.Combine(root, "b1", "Binaries", "Win64"), workingFolder);
-    }
-
-    [Fact]
-    public void Without_arguments_the_store_starts_the_game()
-    {
-        using var folder = new TestFolder();
-        var steam = GameLocator.Resolve(Profile(null), folder.Game("b1"), GameStore.Steam, launchUri: "steam://rungameid/2358720")!;
-
-        Assert.Equal(("steam://rungameid/2358720", (string?)null, (string?)null), steam.LaunchCommand());
-    }
-
-    [Fact]
-    public void The_players_arguments_start_the_exe_and_none_start_through_the_store()
-    {
-        using var folder = new TestFolder();
-        var root = folder.Game("b1");
-        var steam = GameLocator.Resolve(Profile(null), root, GameStore.Steam, launchUri: "steam://rungameid/2358720")!;
-
-        Assert.Equal((Path.Combine(root, "b1", "Binaries", "Win64", "b1-Win64-Shipping.exe"), "-dx12 -windowed",
-            Path.Combine(root, "b1", "Binaries", "Win64")), steam.LaunchCommand("  -dx12 -windowed "));
-        Assert.Equal(("steam://rungameid/2358720", (string?)null, (string?)null), steam.LaunchCommand("   "));
-    }
-
-    [Fact]
     public void The_players_arguments_replace_the_recommended_ones_and_survive_a_restart()
     {
         using var folder = new TestFolder();

@@ -366,7 +366,7 @@ public class SettingsFileTests : IDisposable
         var list = new AppPaths(folder.Combine("Data")).StateFile(game.Profile.Id);
         var libraryCopy = Path.Combine(manager.LibraryFolderOf(mod), "Ue4ssMods", "Witch", "Scripts", "config.lua");
 
-        using (File.Open(list, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(list))
             Assert.Throws<ModException>(() => manager.ResetSettings(mod.Id));
 
         Assert.Equal("speed = 5", File.ReadAllText(Config));

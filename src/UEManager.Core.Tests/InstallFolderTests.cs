@@ -83,7 +83,7 @@ public class InstallFolderTests : IDisposable
         var second = Resolve(folder.Game(name: "Copy"));
         var manager = new ModManager(second, paths);
 
-        using (File.Open(Deployed(first, "Dull_P.pak"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(Deployed(first, "Dull_P.pak")))
             Assert.Throws<ModException>(() => manager.MoveHere());
 
         Assert.True(File.Exists(Deployed(first, "Sharp_P.pak")));
@@ -174,7 +174,7 @@ public class InstallFolderTests : IDisposable
         File.WriteAllText(Deployed(second, "Sharp_P.pak"), "SHARP");
         var manager = new ModManager(second, paths);
 
-        using (File.Open(paths.StateFile(first.Profile.Id), FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(paths.StateFile(first.Profile.Id)))
             Assert.Throws<ModException>(() => manager.MoveHere());
 
         Assert.Equal("Sharp", File.ReadAllText(Deployed(first, "Sharp_P.pak")));

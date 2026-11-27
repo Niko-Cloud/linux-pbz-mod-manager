@@ -127,8 +127,9 @@ public class Ue4ssInstallTests : IDisposable
         var signatures = Path.Combine(Win64, "ue4ss", "UE4SS_Signatures");
 
         // GNatives.lua is removed first, then the one in use stops the update.
-        using (File.Open(Path.Combine(signatures, "GUObjectArray.lua"), FileMode.Open, FileAccess.Read, FileShare.Read))
-            Assert.ThrowsAny<IOException>(() => manager.InstallUe4ss(Release("New", "new")));
+        using (FileHold.Open(Path.Combine(signatures, "GUObjectArray.lua")))
+            // Windows: the file is in use (IOException). Linux: its folder refuses the change (access denied).
+            Assert.True(Record.Exception(() => manager.InstallUe4ss(Release("New", "new"))) is IOException or UnauthorizedAccessException);
 
         Assert.Equal("old signature", File.ReadAllText(Path.Combine(signatures, "GNatives.lua")));
         Assert.Equal("runtime old", File.ReadAllText(Path.Combine(Win64, "ue4ss", "UE4SS.dll")));

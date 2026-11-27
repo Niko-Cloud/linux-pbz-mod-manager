@@ -37,7 +37,7 @@ public class HandPlacedCopyTests : IDisposable
 
     private void ByHand(string relativePath)
     {
-        var path = Path.Combine(game.ModsPath, relativePath);
+        var path = Path.Combine(game.ModsPath, TestPaths.Native(relativePath));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "by hand");
     }

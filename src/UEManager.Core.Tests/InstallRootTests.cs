@@ -26,7 +26,7 @@ public class InstallRootTests : IDisposable
     public void Dispose() => folder.Dispose();
 
     /// <summary>The game's own file, which the mod replaces.</summary>
-    private string InstalledFile => Path.Combine(folder.Combine("Game"), SavedFile);
+    private string InstalledFile => Path.Combine(folder.Combine("Game"), TestPaths.Native(SavedFile));
 
     /// <summary>The download as the mod ships it: a pak trio in ~mods, and the keybinding file below the project folder.</summary>
     private string Download(string name = "Keybinds")
@@ -65,7 +65,7 @@ public class InstallRootTests : IDisposable
 
         Assert.Equal("the mod's keybindings", File.ReadAllText(InstalledFile));
         Assert.Equal(ModIntegrity.Intact, ModManager.Integrity(mod));
-        Assert.True(File.Exists(Path.Combine(manager.LibraryFolderOf(mod), ".replaced", "InstallRoot", SavedFile)));
+        Assert.True(File.Exists(Path.Combine(manager.LibraryFolderOf(mod), ".replaced", "InstallRoot", TestPaths.Native(SavedFile))));
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class InstallRootTests : IDisposable
 
         // A sync tool, a scanner or a game that is still shutting down can hold the file without sharing reads, so
         // even hashing it fails. The removal has to stop with the manager's own message, not a raw IO error.
-        using (var held = new FileStream(InstalledFile, FileMode.Open, FileAccess.Read, FileShare.None))
+        using (var held = FileHold.Open(InstalledFile))
         {
             var refusal = Assert.Throws<ModException>(() => manager.SetEnabled(mod.Id, false));
             Assert.Contains("Nothing was removed from the game, because a file is in use", refusal.Message);

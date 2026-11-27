@@ -250,7 +250,7 @@ public class DownloadLayoutTests : IDisposable
 
         var warning = Assert.Single(WarningsFor(preview));
         Assert.Contains("Files left out (1)", warning);
-        Assert.Contains(Path.GetFileName(file), warning);
+        Assert.Contains(Path.GetFileName(TestPaths.Native(file)), warning);
     }
 
     [Theory]

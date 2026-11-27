@@ -271,9 +271,29 @@ public class SaveBackupTests : IDisposable
     {
         var profile = new GameProfile { Id = "g", DisplayName = "G", SaveFolder = @"%LOCALAPPDATA%\Game\Saved\SaveGames" };
 
-        Assert.Equal(@"D:\Saves", SaveBackups.Folder(profile, null, @"D:\Saves"));
-        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Game", "Saved", "SaveGames"),
-            SaveBackups.Folder(profile, null, null));
+        Assert.Equal(@"D:\Saves", SaveBackups.Folder(profile, null, @"D:\Saves", ProtonUser));
+        Assert.Equal(Path.Combine(LocalAppData, "Game", "Saved", "SaveGames"),
+            SaveBackups.Folder(profile, null, null, ProtonUser));
+    }
+
+    /// <summary>On Linux the game's %LOCALAPPDATA% is in its Proton prefix; a made-up one stands in for it.</summary>
+    private static string? ProtonUser => OperatingSystem.IsWindows() ? null
+        : Path.Combine(Path.GetTempPath(), "uemm-tests-prefix", "pfx", "drive_c", "users", "steamuser");
+
+    private static string LocalAppData => OperatingSystem.IsWindows()
+        ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+        : Path.Combine(ProtonUser!, "AppData", "Local");
+
+    [Fact]
+    public void On_linux_a_save_folder_in_app_data_needs_the_proton_prefix()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+        var profile = new GameProfile { Id = "g", DisplayName = "G", SteamAppId = "999999999", SaveFolder = @"%APPDATA%\Game\Saves" };
+
+        Assert.Equal(Path.Combine(ProtonUser!, "AppData", "Roaming", "Game", "Saves"), SaveBackups.Folder(profile, null, null, ProtonUser));
+        // No prefix yet (the game never ran through Proton): unknown, not a folder of the Linux user.
+        Assert.Null(SaveBackups.Folder(profile, null, null));
     }
 
     [Fact]
@@ -282,8 +302,8 @@ public class SaveBackupTests : IDisposable
         var profile = GameProfile.BuiltIn().Single(p => p.Id == "stellar-blade");
 
         // Outside the install, the Steam ID's folder last: matched, or kept as * before a save.
-        var saves = SaveBackups.Folder(profile, null, null)!;
-        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SB", "Saved", "SaveGames"),
+        var saves = SaveBackups.Folder(profile, null, null, ProtonUser)!;
+        Assert.Equal(Path.Combine(LocalAppData, "SB", "Saved", "SaveGames"),
             Path.GetDirectoryName(saves));
     }
 
@@ -293,8 +313,8 @@ public class SaveBackupTests : IDisposable
         var profile = GameProfile.BuiltIn().Single(p => p.Id == "wuchang-fallen-feathers");
 
         // Outside the install: known without the game. The account's folder is matched, or kept as * before a save.
-        var saves = SaveBackups.Folder(profile, null, null)!;
-        Assert.StartsWith(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Project_Plague", "Saved") + @"\", saves);
+        var saves = SaveBackups.Folder(profile, null, null, ProtonUser)!;
+        Assert.StartsWith(Path.Combine(LocalAppData, "Project_Plague", "Saved") + Path.DirectorySeparatorChar, saves);
         Assert.Equal("GameSlots", Path.GetFileName(saves));
     }
 

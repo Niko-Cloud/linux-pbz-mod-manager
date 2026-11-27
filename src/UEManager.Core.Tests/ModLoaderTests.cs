@@ -555,7 +555,7 @@ public class ModLoaderTests : IDisposable
             folder.File($@"Game\TestGame\{file}", "by hand");
     }
 
-    private string InProject(string path) => Path.Combine(game.RootPath, "TestGame", path);
+    private string InProject(string path) => Path.Combine(game.RootPath, "TestGame", TestPaths.Native(path));
 
     [Fact]
     public void The_old_loader_counts_as_the_loader_and_its_mods_are_not_stopped()
@@ -599,7 +599,7 @@ public class ModLoaderTests : IDisposable
         OldLoaderByHand();
         var old = manager.FindOldModLoader()!;
 
-        using (new FileStream(InProject(@"PBZModLoader\evidence\run1\loader.log"), FileMode.Open, FileAccess.Read, FileShare.None))
+        using (FileHold.Open(InProject(@"PBZModLoader\evidence\run1\loader.log")))
             Assert.Throws<ModException>(() => manager.RemoveOldModLoader(old));
 
         Assert.True(File.Exists(Path.Combine(game.BinariesPath, "version.dll")));

@@ -42,14 +42,14 @@ public class FolderReportTests
         Assert.Contains("LogicMods: no", text);
         Assert.Contains("Engine folder: yes", text);
         Assert.Contains("Programs in the main folder: MyGame.exe", text);
-        Assert.Contains(@"Likely game program: MyGame\Binaries\Win64\MyGame-Win64-Shipping.exe  4 B", text);
-        Assert.DoesNotContain(@"Likely game program: Engine\", text);
+        Assert.Contains(TestPaths.Native(@"Likely game program: MyGame\Binaries\Win64\MyGame-Win64-Shipping.exe  4 B"), text);
+        Assert.DoesNotContain(TestPaths.Native(@"Likely game program: Engine\"), text);
         Assert.Contains("Loader DLLs next to it: dwmapi.dll  4 B", text);
-        Assert.Contains(@"steam_api64.dll: Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64\steam_api64.dll  4 B", text);
+        Assert.Contains(TestPaths.Native(@"steam_api64.dll: Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64\steam_api64.dll  4 B"), text);
         Assert.Contains("steam_appid.txt: 123450", text);
         Assert.Contains("Steam app id (Steam's list): 123450", text);
         Assert.Contains("Epic folder .egstore: no", text);
-        Assert.Contains(@"UE4SS: MyGame\Binaries\Win64\ue4ss\UE4SS.dll", text);
+        Assert.Contains(TestPaths.Native(@"UE4SS: MyGame\Binaries\Win64\ue4ss\UE4SS.dll"), text);
         Assert.Contains("Anti-cheat folders: EasyAntiCheat", text);
         // The tree: folders first, programs with their sizes, other files counted per folder.
         Assert.Contains("\nMy Game/  (+1 other files)\n", text.ReplaceLineEndings("\n"));

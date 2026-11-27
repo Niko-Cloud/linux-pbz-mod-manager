@@ -131,7 +131,7 @@ public class ResetTests : IDisposable
     {
         ModdedGame();
 
-        using (File.Open(Path.Combine(game.ModsPath, "Sharp_P.pak"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(Path.Combine(game.ModsPath, "Sharp_P.pak")))
             Assert.Throws<ModException>(() => manager.ResetModding(deleteMods: false));
 
         Assert.True(File.Exists(Path.Combine(game.ModsPath, "Sharp_P.pak")));
@@ -192,7 +192,7 @@ public class ResetTests : IDisposable
         var pak = Path.Combine(game.ModsPath, "Sharp_P.pak");
 
         List<LogLine> lines;
-        using (File.Open(pak, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(pak))
             lines = WatchedReset(deleteMods: false, fails: true);
 
         var warning = Assert.Single(lines, l => l.Level == "WARN");
@@ -209,7 +209,7 @@ public class ResetTests : IDisposable
 
         List<LogLine> lines;
         // As UE4SS writes its log while the game runs.
-        using (new FileStream(log, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+        using (FileHold.Open(log, folders: 2))
             lines = WatchedReset(deleteMods: false, fails: true);
 
         var warnings = lines.Where(l => l.Level == "WARN").Select(l => l.Message).ToList();

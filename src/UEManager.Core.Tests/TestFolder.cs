@@ -13,7 +13,9 @@ internal sealed class TestFolder : IDisposable
 
     public string Path { get; }
 
-    public string Combine(params string[] parts) => System.IO.Path.Combine([Path, .. parts]);
+    // The tests write paths the Windows way (a\\b); on Linux the separator is '/'.
+    public string Combine(params string[] parts) =>
+        System.IO.Path.Combine([Path, .. parts.Select(p => p.Replace('\\', System.IO.Path.DirectorySeparatorChar))]);
 
     public string File(string relative, string content = "data")
     {

@@ -222,6 +222,6 @@ public class StagingTests
     [InlineData(@"C:\Downloads\Sharp Blades v1.3.0 (1).zip", "Sharp Blades v1.3.0 (1)", null)]
     public void Names_come_from_the_download(string source, string name, string? version)
     {
-        Assert.Equal((name, version), ModNaming.FromSource(source));
+        Assert.Equal((name, version), ModNaming.FromSource(TestPaths.Native(source)));
     }
 }

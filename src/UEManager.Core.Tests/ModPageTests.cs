@@ -29,7 +29,7 @@ public class ModPageTests
     [InlineData("Sharp Blades-12-1-2-1730000000")]
     public void A_folder_unpacked_under_that_name_has_it_too(string folderName)
     {
-        Assert.NotNull(ModNaming.SiteModId(folderName));
+        Assert.NotNull(ModNaming.SiteModId(TestPaths.Native(folderName)));
     }
 
     [Theory]

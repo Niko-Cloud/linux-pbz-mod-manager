@@ -329,7 +329,7 @@ public class Ue4ssManifestTests : IDisposable
         manager.InstallUe4ss(Release("UE4SS_v3.0.1"));
         var dll = Path.Combine(Win64, "dwmapi.dll");
 
-        using (new FileStream(dll, FileMode.Open, FileAccess.Read, FileShare.None))
+        using (FileHold.Open(dll))
             Assert.Throws<ModException>(() => manager.RemoveUe4ss());
 
         Assert.True(File.Exists(dll));
@@ -353,7 +353,7 @@ public class Ue4ssManifestTests : IDisposable
         InstallMixed();
         var pak = Path.Combine(game.ModsPath, "Mix_P.pak");
 
-        using (File.Open(pak, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(pak))
             Assert.Throws<ModException>(() => manager.RemoveUe4ss());
 
         Assert.True(File.Exists(Path.Combine(Win64, "ue4ss", "UE4SS.dll")));
@@ -374,7 +374,7 @@ public class Ue4ssManifestTests : IDisposable
         InstallMixed();
         var list = new AppPaths(folder.Combine("Data")).StateFile(game.Profile.Id);
 
-        using (File.Open(list, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (FileHold.Open(list))
             Assert.Throws<ModException>(() => manager.RemoveUe4ss());
 
         Assert.True(File.Exists(Path.Combine(Win64, "ue4ss", "UE4SS.dll")));
