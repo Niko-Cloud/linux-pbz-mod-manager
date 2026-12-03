@@ -835,6 +835,14 @@
               <StackPanel Spacing="8">
                 <TextBlock Classes="caption" Text="VERSION"/>
                 <TextBlock Text="{Binding AppVersion}"/>
+                <TextBlock Classes="small" Text="{Binding UpstreamVersionText, StringFormat='Based on {0}'}"/>
+                <TextBlock Classes="small" Text="{Binding UpdateStatus}" TextWrapping="Wrap"/>
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <Button Content="Check for updates" Command="{Binding CheckForUpdateCommand}"/>
+                  <Button Content="{Binding UpdateButtonText}" Classes="primary" Command="{Binding InstallUpdateCommand}"
+                          IsVisible="{Binding CanInstallUpdate}"/>
+                  <Button Content="Open releases page" Command="{Binding OpenReleasesCommand}" IsVisible="{Binding CanOpenReleases}"/>
+                </WrapPanel>
                 <TextBlock Text="{Binding Credit}" FontWeight="SemiBold" Margin="0,8,0,0"/>
                 <Button Classes="link" Content="{Binding UpstreamUrl}" Command="{Binding OpenUpstreamCommand}"/>
                 <TextBlock Classes="body" Text="{Binding ModifiedNotice}"/>

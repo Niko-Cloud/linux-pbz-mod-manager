@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>12</LangVersion>
     <Version>2.5.1</Version>
+    <!-- The UE MM version this port is based on (PbzModManager sets its own Version). Update on every upstream merge. -->
+    <UpstreamVersion>2.5.1</UpstreamVersion>
     <!-- A pre-release shows a yellow "Pre-release" box below About that explains what it means. -->
     <PreRelease>false</PreRelease>
     <Authors>KintaroModding</Authors>
@@ -20,6 +22,7 @@
 
   <ItemGroup>
     <!-- The switches, as AppInfo reads them. -->
+    <AssemblyMetadata Include="UpstreamVersion" Value="$(UpstreamVersion)" />
     <AssemblyMetadata Include="Catalog" Value="$(Catalog)" />
     <AssemblyMetadata Include="PreRelease" Value="$(PreRelease)" />
   </ItemGroup>

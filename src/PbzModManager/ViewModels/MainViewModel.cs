@@ -44,6 +44,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string AppName => AppInfo.Name;
     public string AppVersion => "v" + AppInfo.Version;
+    public string UpstreamVersionText => "UE MM v" + AppInfo.UpstreamVersion;
 
     // ── State shared by every page ────────────────────────────────────────────────
 
@@ -171,6 +172,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ? "Steam was not found on this computer. Enter the game folder below."
                 : "Phantom Blade Zero was not found in your Steam libraries. Enter the game folder below.";
         _ = CheckUe4ssManifestAsync();
+        _ = CheckForUpdateAsync(quiet: true);
     }
 
     private void Connect(GameInstall install)
@@ -1425,6 +1427,72 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenUpstream() => host.Open(AppInfo.UpstreamUrl);
+
+    // ── Updates of this app ──────────────────────────────────────────────────────
+
+    private AppUpdate? latestUpdate;
+
+    [ObservableProperty]
+    private string updateStatus = "Not checked yet.";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateButtonText), nameof(CanInstallUpdate), nameof(CanOpenReleases))]
+    private bool updateAvailable;
+
+    public bool CanInstallUpdate => UpdateAvailable && SelfUpdate.AppImagePath is not null;
+    public bool CanOpenReleases => UpdateAvailable && SelfUpdate.AppImagePath is null;
+    public string UpdateButtonText => latestUpdate is { } u ? $"Update to v{u.Version}" : "Update";
+
+    [RelayCommand]
+    private Task CheckForUpdate() => CheckForUpdateAsync(quiet: false);
+
+    private async Task CheckForUpdateAsync(bool quiet)
+    {
+        try
+        {
+            if (!quiet)
+                UpdateStatus = "Checking…";
+            latestUpdate = await SelfUpdate.CheckAsync(http, AppInfo.Version);
+            UpdateAvailable = latestUpdate is not null;
+            OnPropertyChanged(nameof(UpdateButtonText));
+            UpdateStatus = latestUpdate is { } u
+                ? SelfUpdate.AppImagePath is null
+                    ? $"Version {u.Version} is out. This copy is not an AppImage, so download it from the releases page."
+                    : $"Version {u.Version} is out."
+                : "You have the latest version.";
+            if (quiet && latestUpdate is { } found)
+                ShowToast($"Version {found.Version} is out. Open About to update.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            Log.Warn($"The update check failed: {ex.Message}");
+            UpdateStatus = quiet ? "Not checked yet." : $"Could not reach GitHub: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task InstallUpdate()
+    {
+        if (latestUpdate is not { } update || SelfUpdate.AppImagePath is not { } target)
+            return;
+        if (!await AskAsync($"Update to v{update.Version}?",
+                $"This downloads {update.AssetName} from GitHub and replaces {target}. The new version starts the next time you open the app.",
+                "Update"))
+            return;
+        if (await RunAsync("Downloading the update…", async () =>
+            {
+                var progress = new Progress<double>(share => BusyText = $"Downloading the update… {share:P0}");
+                await SelfUpdate.InstallAsync(http, update, target, progress);
+            }))
+        {
+            UpdateAvailable = false;
+            UpdateStatus = $"Updated to v{update.Version}. Close and open the app again to use it.";
+            ShowToast(UpdateStatus);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenReleases() => host.Open(latestUpdate?.PageUrl ?? AppInfo.ReleasesUrl);
 
     [RelayCommand]
     private void OpenDataFolder() => host.Open(paths.Root);

@@ -16,6 +16,16 @@ internal static class AppInfo
         typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? "0.0.0";
 
+    /// <summary>The UE MM version this port is based on (UpstreamVersion in src/Directory.Build.props).</summary>
+    public static string UpstreamVersion { get; } =
+        typeof(AppInfo).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "UpstreamVersion")?.Value
+        ?? "unknown";
+
+    /// <summary>The GitHub repository whose releases the updater reads.</summary>
+    public const string PortRepo = "Niko-Cloud/linux-pbz-mod-manager";
+
+    public const string ReleasesUrl = "https://github.com/" + PortRepo + "/releases";
+
     /// <summary>NOTICE.md term 1 (GPL section 7b): this exact line with the upstream address.</summary>
     public const string Credit = "Based on UE MM by KintaroModding and contributors";
 
